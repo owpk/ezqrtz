@@ -71,8 +71,12 @@ public abstract class QuartzSchedulerService implements SchedulerService {
                     resourceTriggerGroup
             );
 
-            scheduler.checkExists(jobKey);
-            scheduler.checkExists(triggerKey);
+            if (!scheduler.checkExists(jobKey)) {
+                return;
+            }
+            if (!scheduler.checkExists(triggerKey)) {
+                return;
+            }
 
             Trigger oldTrigger = scheduler.getTrigger(triggerKey);
 
@@ -97,40 +101,44 @@ public abstract class QuartzSchedulerService implements SchedulerService {
 
     // TODO: check app exception handling
     public void scheduleJob(String jobKeyIdentity, String jobKeyType, Class<? extends Job> jobClass, JobDataMapCustomizer jobDataMapCustomizer, TriggerCustomizer triggerCustomizer) {
-        var scheduler = schedulerFactoryBean.getScheduler();
-        var jobKey = getJobKeyByIdentity(jobKeyIdentity, jobKeyType);
-
-        var jobData = new JobDataMap();
-        jobData.put(ID.name(), jobKeyIdentity);
-        jobData.put(TYPE.name(), jobKeyType);
-        jobData.put(LOGIN.name(), CurrentUser.getCurrentUserLogin());
-
-        if (jobDataMapCustomizer != null) {
-            jobDataMapCustomizer.customize(jobData);
-        } else {
-            jobDataCustomizer(jobData);
-        }
-
-        JobDetail jobDetail = newJob(jobClass)
-                .ofType(jobClass)
-                .withIdentity(jobKey)
-                .setJobData(jobData)
-                .build();
-
-        TriggerBuilder<Trigger> triggerBuilder = newTrigger()
-                .withIdentity(new TriggerKey(
-                        QrtzUtils.getJobKeyByIdentity(jobKeyIdentity, jobKeyType),
-                        resourceTriggerGroup));
-
-        if (triggerCustomizer != null) {
-            triggerCustomizer.customize(triggerBuilder);
-        } else {
-            triggerCustomizer(triggerBuilder);
-        }
-
-        Trigger trigger = triggerBuilder.build();
-
         try {
+            var scheduler = schedulerFactoryBean.getScheduler();
+            var jobKey = getJobKeyByIdentity(jobKeyIdentity, jobKeyType);
+
+            if (scheduler.checkExists(jobKey)) {
+                return;
+            }
+
+            var jobData = new JobDataMap();
+            jobData.put(ID.name(), jobKeyIdentity);
+            jobData.put(TYPE.name(), jobKeyType);
+            jobData.put(LOGIN.name(), CurrentUser.getCurrentUserLogin());
+
+            if (jobDataMapCustomizer != null) {
+                jobDataMapCustomizer.customize(jobData);
+            } else {
+                jobDataCustomizer(jobData);
+            }
+
+            JobDetail jobDetail = newJob(jobClass)
+                    .ofType(jobClass)
+                    .withIdentity(jobKey)
+                    .setJobData(jobData)
+                    .build();
+
+            TriggerBuilder<Trigger> triggerBuilder = newTrigger()
+                    .withIdentity(new TriggerKey(
+                            QrtzUtils.getJobKeyByIdentity(jobKeyIdentity, jobKeyType),
+                            resourceTriggerGroup));
+
+            if (triggerCustomizer != null) {
+                triggerCustomizer.customize(triggerBuilder);
+            } else {
+                triggerCustomizer(triggerBuilder);
+            }
+
+            Trigger trigger = triggerBuilder.build();
+
             Date nextFireTime = scheduler.scheduleJob(jobDetail, trigger);
             log.info(getLogMsg(nextFireTime, jobKey));
         } catch (SchedulerException e) {
@@ -161,8 +169,14 @@ public abstract class QuartzSchedulerService implements SchedulerService {
     @Override
     public void deleteJobByIdentity(String id, String type) {
         try {
-            schedulerFactoryBean.getScheduler()
-                    .deleteJob(getJobKeyByIdentity(id, type));
+            var scheduler = schedulerFactoryBean.getScheduler();
+            var jobKey = getJobKeyByIdentity(id, type);
+
+            if (!scheduler.checkExists(jobKey)) {
+                return;
+            }
+
+            scheduler.deleteJob(jobKey);
         } catch (SchedulerException e) {
             log.error(e.getMessage(), e);
             throw new CztRuntimeException(Messages.INTERNAL_SERVER_ERROR, e.getMessage());
