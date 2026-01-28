@@ -1,89 +1,109 @@
 package com.ocrv.helper.quartz.config;
 
+import com.ocrv.helper.quartz.service.JobsListenerService;
 import lombok.RequiredArgsConstructor;
-import org.quartz.Scheduler;
-import org.quartz.SchedulerException;
+import lombok.extern.slf4j.Slf4j;
 import org.quartz.Trigger;
-import org.springframework.beans.BeansException;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.config.PropertiesFactoryBean;
+import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.ApplicationContext;
-import org.springframework.context.ApplicationContextAware;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.scheduling.quartz.SchedulerFactoryBean;
 import org.springframework.scheduling.quartz.SpringBeanJobFactory;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import javax.sql.DataSource;
-import java.util.List;
+import java.io.IOException;
 import java.util.Properties;
 
-@Configuration
 @RequiredArgsConstructor
-public class QuartzConfig implements ApplicationContextAware {
-    private final DataSource dataSource;
-    private ApplicationContext applicationContext;
+@Slf4j
+public class QuartzConfig {
+
+    @Value("${czt.quartz.config.path:quartz.properties}")
+    private String quartzConfigPath;
 
     /**
-     * @author owpk
      * Main quartz bean configuration
      */
     @Bean
-    public SchedulerFactoryBean schedulerFactoryBean(Trigger... triggers) {
+    SchedulerFactoryBean schedulerFactoryBean(DataSource dataSource,
+                                              PlatformTransactionManager txManager,
+                                              SpringBeanJobFactory jobFactory,
+                                              JobsListenerService jobsListenerService, Trigger... triggers) throws IOException {
+
         var schedulerFactory = new SchedulerFactoryBean();
         schedulerFactory.setQuartzProperties(quartzProps());
-        schedulerFactory.setOverwriteExistingJobs(true);
-        schedulerFactory.setAutoStartup(true);
-        schedulerFactory.setWaitForJobsToCompleteOnShutdown(true);
         schedulerFactory.setDataSource(dataSource);
-        schedulerFactory.setJobFactory(springBeanJobFactory());
-        if (triggers != null && triggers.length != 0)
+        schedulerFactory.setTransactionManager(txManager);
+        schedulerFactory.setJobFactory(jobFactory);
+        schedulerFactory.setGlobalJobListeners(jobsListenerService);
+        schedulerFactory.setStartupDelay(5);
+        schedulerFactory.setOverwriteExistingJobs(true);
+
+        if (triggers != null && triggers.length > 0) {
             schedulerFactory.setTriggers(triggers);
+            log.info("Quartz triggers: {}", triggers.length);
+        }
+
         return schedulerFactory;
     }
 
     /**
-     * @author owpk
-     * Job factory with current application context to inject beans into job instances
+     * Job factory with current application context to inject beans into job
+     * instances
      */
     @Bean
-    public SpringBeanJobFactory springBeanJobFactory() {
-        AutowiringSpringBeanJobFactory jobFactory = new AutowiringSpringBeanJobFactory();
-        jobFactory.setApplicationContext(applicationContext);
+    SpringBeanJobFactory springBeanJobFactory(ApplicationContext ctx) {
+        var jobFactory = new AutowiringSpringBeanJobFactory();
+        jobFactory.setApplicationContext(ctx);
         return jobFactory;
     }
 
     /**
-     * @author owpk
      * Quartz properties
      */
-    private Properties quartzProps() {
-        var properties = new Properties();
-        properties.setProperty("org.quartz.scheduler.instanceName", "OCRV_QRTZ_SCHEDULER");
-        properties.setProperty("org.quartz.scheduler.instanceId", "AUTO");
-        properties.setProperty("org.quartz.jobStore.driverDelegateClass", "org.quartz.impl.jdbcjobstore.PostgreSQLDelegate");
-        properties.setProperty("org.quartz.jobStore.isClustered", "true");
-        return properties;
+    private Properties quartzProps() throws IOException {
+        var factoryBean = new PropertiesFactoryBean();
+        factoryBean.setLocation(new ClassPathResource(quartzConfigPath));
+        factoryBean.afterPropertiesSet();
+        return factoryBean.getObject();
     }
 
-    /**
-     * @author owpk
-     * Reschedule triggers after application reboot
-     */
-    private void rescheduleTriggers(List<Trigger> triggers, Scheduler scheduler) {
-        triggers.forEach(it -> {
-            try {
-                if (!scheduler.checkExists(it.getKey())) {
-                    scheduler.scheduleJob(it);
-                } else {
-                    scheduler.rescheduleJob(it.getKey(), it);
-                }
-            } catch (SchedulerException e) {
-                throw new RuntimeException(e);
-            }
-        });
+    @Bean
+    CommandLineRunner printQuartzConfig(SchedulerFactoryBean schedulerFactoryBean) {
+        return args -> {
+            var scheduler = schedulerFactoryBean.getScheduler();
+            log.info("""
+                            
+                            --- Quartz Scheduler Info ---
+                            Scheduler Name: {}
+                            Instance ID: {}
+                            Scheduler Class: {}
+                            Is Started: {}
+                            Is In Standby Mode: {}
+                            Is Shutdown: {}
+                            Job Store Class: {}
+                            Thread Pool Class: {}
+                            Number of Jobs Executed: {}
+                            Clustered: {}
+                            Version: {}
+                            --------------------------------
+                            
+                            """, scheduler.getSchedulerName(),
+                    scheduler.getSchedulerInstanceId(),
+                    scheduler.getClass().getName(),
+                    scheduler.isStarted(),
+                    scheduler.isInStandbyMode(),
+                    scheduler.isShutdown(),
+                    scheduler.getMetaData().getJobStoreClass().getName(),
+                    scheduler.getMetaData().getThreadPoolClass().getName(),
+                    scheduler.getMetaData().getNumberOfJobsExecuted(),
+                    scheduler.getMetaData().isJobStoreClustered(),
+                    scheduler.getMetaData().getVersion());
+        };
     }
 
-    @Override
-    public void setApplicationContext(ApplicationContext applicationContext) throws BeansException {
-        this.applicationContext = applicationContext;
-    }
 }
