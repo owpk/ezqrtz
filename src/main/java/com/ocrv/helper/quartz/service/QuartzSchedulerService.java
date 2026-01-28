@@ -1,203 +1,306 @@
 package com.ocrv.helper.quartz.service;
 
-import com.ocrv.helper.quartz.dto.LockItem;
-import com.ocrv.helper.quartz.utils.CurrentUser;
-import com.ocrv.helper.validation.CztRuntimeException;
-import com.ocrv.helper.validation.dto.Messages;
+import com.ocrv.helper.quartz.api.JobCollisionHandlingStrategy;
+import com.ocrv.helper.quartz.api.JobDataMapCustomizer;
+import com.ocrv.helper.quartz.api.SchedulerService;
+import com.ocrv.helper.quartz.api.TriggerCustomizer;
+import com.ocrv.helper.quartz.exception.JobCollisionException;
+import com.ocrv.helper.quartz.exception.SchedulerOperationException;
+import com.ocrv.helper.quartz.utils.ScheduleProps;
 import lombok.Getter;
+import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.Job;
 import org.quartz.JobDataMap;
-import org.quartz.JobDetail;
 import org.quartz.JobKey;
 import org.quartz.SchedulerException;
 import org.quartz.Trigger;
 import org.quartz.TriggerBuilder;
 import org.quartz.TriggerKey;
+import org.springframework.lang.NonNull;
+import org.springframework.lang.Nullable;
 import org.springframework.scheduling.quartz.SchedulerFactoryBean;
 
 import java.util.Date;
-import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 
-import static com.ocrv.helper.quartz.enums.JobDataMapConstants.ID;
-import static com.ocrv.helper.quartz.enums.JobDataMapConstants.LOGIN;
-import static com.ocrv.helper.quartz.enums.JobDataMapConstants.TYPE;
 import static org.quartz.JobBuilder.newJob;
 import static org.quartz.TriggerBuilder.newTrigger;
 
 /**
- * Поддерживает Transactional
+ * Quartz scheduling service implementation for scheduling jobs
+ * This class provides the functionality for scheduling and unscheduling jobs
+ * using Quartz API. It uses {@link SchedulerFactoryBean} for creating Quartz
+ * scheduler instance and provide methods for scheduling jobs with custom
+ * trigger and job data map. Automatic reshedule of jobs is also supported.
+ *
+ * @author vyacheslav vorobev
  */
 @Slf4j
 public abstract class QuartzSchedulerService implements SchedulerService {
 
+    /**
+     * Scheduler factory for quartz
+     */
     @Getter
     protected final SchedulerFactoryBean schedulerFactoryBean;
-    private final String resourceJobGroup;
-    private final String resourceTriggerGroup;
+    protected final String resourceJobGroup;
+    protected final String resourceTriggerGroup;
+    @Getter
+    protected final Optional<String> triggerDescription;
+
+    protected TriggerCustomizer<TriggerBuilder<Trigger>> triggerCustomizerEnhancer =
+            applyTriggerCustomizerEnhancer(); // null by default
+
+    protected JobDataMapCustomizer jobDataMapCustomizerEnhancer =
+            applyJobDataMapEnhancer(); // null by default
+
+    @Setter
+    protected JobCollisionHandlingStrategy collisionHandlingStrategy = (scheduler, jobDetails) -> {
+        throw new JobCollisionException("Job is already defined and will not be recreated or rewrited: " + jobDetails.toString());
+    };
+
+    @Setter
+    protected TriggerCustomizer<TriggerBuilder<Trigger>> defaTriggerCustomizer;
 
     protected QuartzSchedulerService(SchedulerFactoryBean schedulerFactoryBean,
                                      String resourceJobGroup, String resourceTriggerGroup) {
+        this(schedulerFactoryBean, null, resourceJobGroup, resourceTriggerGroup);
+    }
+
+    protected QuartzSchedulerService(String triggerDescription, SchedulerFactoryBean schedulerFactoryBean,
+                                     String resourceJobGroup, String resourceTriggerGroup) {
+        this(schedulerFactoryBean, triggerDescription, resourceJobGroup, resourceTriggerGroup);
+    }
+
+    /**
+     * Create a new Quartz service
+     *
+     * @param schedulerFactoryBean scheduler factory for quartz
+     * @param resourceJobGroup     job group for the job
+     * @param resourceTriggerGroup trigger group for the trigger
+     */
+    protected QuartzSchedulerService(SchedulerFactoryBean schedulerFactoryBean,
+                                     @Nullable String triggerDescription, String resourceJobGroup,
+                                     String resourceTriggerGroup) {
         this.schedulerFactoryBean = schedulerFactoryBean;
         this.resourceJobGroup = resourceJobGroup;
         this.resourceTriggerGroup = resourceTriggerGroup;
+        this.triggerDescription = Optional.ofNullable(triggerDescription);
+    }
+
+    /**
+     * Delete job by identity
+     *
+     * @param id job key identity
+     */
+    @Override
+    public void deleteJobByIdentity(String id) throws SchedulerOperationException {
+        try {
+            schedulerFactoryBean.getScheduler()
+                    .deleteJob(getJobKeyByIdentity(id));
+        } catch (SchedulerException e) {
+            log.error(e.getMessage(), e);
+            throw new SchedulerOperationException(e);
+        }
     }
 
     @Override
-    public void scheduleJob(String jobKeyIdentity, String jobKeyType, Class<? extends Job> jobClass) {
-        scheduleJob(jobKeyIdentity, jobKeyType, jobClass, null, null);
+    public void rescheduleJob(String triggerKeyIdentity, String jobKeyIdentity) {
+        this.rescheduleJob(triggerKeyIdentity, jobKeyIdentity, null);
     }
 
-    public void scheduleJob(String jobKeyIdentity, String jobKeyType, Class<? extends Job> jobClass, JobDataMapCustomizer jobDataMapCustomizer) {
-        scheduleJob(jobKeyIdentity, jobKeyType, jobClass, jobDataMapCustomizer, null);
-    }
-
-    public void scheduleJob(String jobKeyIdentity, String jobKeyType, Class<? extends Job> jobClass, TriggerCustomizer triggerCustomizer) {
-        scheduleJob(jobKeyIdentity, jobKeyType, jobClass, null, triggerCustomizer);
-    }
-
-    @Override
-    public void rescheduleJob(String jobKeyIdentity, String jobKeyType) {
-        rescheduleJob(jobKeyIdentity, jobKeyType, null);
-    }
-
-    public void rescheduleJob(String jobKeyIdentity, String jobKeyType, TriggerCustomizer triggerCustomizer) {
+    public void rescheduleJob(String triggerKeyIdentity,
+                              String jobKeyIdentity,
+                              @Nullable TriggerCustomizer<TriggerBuilder<Trigger>> triggerCustomizer) {
         try {
             var scheduler = schedulerFactoryBean.getScheduler();
-            var jobKey = getJobKeyByIdentity(jobKeyIdentity, jobKeyType);
+            var jobKey = getJobKeyByIdentity(jobKeyIdentity);
 
             var triggerKey = new TriggerKey(
-                    QrtzUtils.getJobKeyByIdentity(jobKeyIdentity, jobKeyType),
+                    triggerKeyIdentity,
                     resourceTriggerGroup
             );
 
-            if (!scheduler.checkExists(jobKey)) {
+            if (!scheduler.checkExists(jobKey))
                 return;
-            }
-            if (!scheduler.checkExists(triggerKey)) {
+
+            if (!scheduler.checkExists(triggerKey))
                 return;
-            }
 
-            Trigger oldTrigger = scheduler.getTrigger(triggerKey);
+            var oldTrigger = scheduler.getTrigger(triggerKey);
 
-            TriggerBuilder<Trigger> triggerBuilder = (TriggerBuilder<Trigger>) oldTrigger.getTriggerBuilder()
+            @SuppressWarnings("unchecked")
+            var triggerBuilder = (TriggerBuilder<Trigger>) oldTrigger.getTriggerBuilder()
                     .withIdentity(triggerKey);
 
-            if (triggerCustomizer != null) {
-                triggerCustomizer.customize(triggerBuilder);
-            } else {
-                triggerCustomizer(triggerBuilder);
-            }
+            if (triggerCustomizer != null)
+                triggerCustomizer.customize(k -> oldTrigger.getKey(), triggerBuilder);
 
-            Trigger newTrigger = triggerBuilder.build();
+            if (triggerCustomizerEnhancer != null)
+                triggerCustomizerEnhancer.customize(k -> oldTrigger.getKey(), triggerBuilder);
+
+            var newTrigger = triggerBuilder.build();
 
             Date nextFireTime = scheduler.rescheduleJob(triggerKey, newTrigger);
             log.info(getLogMsg(nextFireTime, jobKey));
         } catch (SchedulerException e) {
             log.error(e.getMessage(), e);
-            throw new CztRuntimeException(Messages.INTERNAL_SERVER_ERROR, e.getMessage());
+            throw new SchedulerOperationException(e);
         }
     }
 
-    // TODO: check app exception handling
-    public void scheduleJob(String jobKeyIdentity, String jobKeyType, Class<? extends Job> jobClass, JobDataMapCustomizer jobDataMapCustomizer, TriggerCustomizer triggerCustomizer) {
+    /**
+     * Overridable to customize trigger if needed, but not required
+     * Affects reschedule and schedule operations!
+     */
+    protected TriggerCustomizer<TriggerBuilder<Trigger>> applyTriggerCustomizerEnhancer() {
+        return null;
+    }
+
+    /**
+     * Overridable to customize job data map if needed, but not required
+     * Affects only schedule operations!
+     */
+    protected JobDataMapCustomizer applyJobDataMapEnhancer() {
+        return null;
+    }
+
+    /**
+     * Get job key by identity
+     *
+     * @param id job key identity
+     * @return job key
+     */
+    @Override
+    public JobKey getJobKeyByIdentity(String id) {
+        return new JobKey(id, resourceJobGroup);
+    }
+
+    /**
+     * Schedule job by identity
+     *
+     * @param jobKeyIdentity job key identity
+     * @param jobClass       job class
+     */
+    @Override
+    public void scheduleJob(String triggerKeyIdentity,
+                            String jobKeyIdentity,
+                            Class<? extends Job> jobClass) {
+        scheduleJob(triggerKeyIdentity, jobKeyIdentity, null, (i, c) -> c.startNow());
+    }
+
+    /**
+     * Schedule job by identity
+     *
+     * @param jobKeyIdentity    job key identity
+     * @param jobClass          job class
+     * @param triggerCustomizer trigger customizer
+     */
+    public void scheduleJob(
+            String triggerKeyIdentity,
+            String jobKeyIdentity,
+            Class<? extends Job> jobClass,
+            TriggerCustomizer<TriggerBuilder<Trigger>> triggerCustomizer) {
+        scheduleJob(triggerKeyIdentity, jobKeyIdentity, jobClass, null, triggerCustomizer);
+    }
+
+    /**
+     * Schedule job by identity
+     *
+     * @param jobKeyIdentity       job key identity
+     * @param jobClass             job class
+     * @param jobDataMapCustomizer job data map customizer
+     * @param triggerCustomizer    trigger customizer
+     */
+    public void scheduleJob(String triggerKeyIdentity,
+                            String jobKeyIdentity,
+                            Class<? extends Job> jobClass,
+                            @Nullable JobDataMapCustomizer jobDataMapCustomizer,
+                            @NonNull TriggerCustomizer<TriggerBuilder<Trigger>> triggerCustomizer) {
+        this.scheduleJob(ScheduleProps.builder()
+                .triggerKeyIdentity(triggerKeyIdentity)
+                .jobKeyIdentity(jobKeyIdentity)
+                .jobDataMapCustomizer(jobDataMapCustomizer)
+                .triggerCustomizer(triggerCustomizer)
+                .jobClass(jobClass)
+                .build());
+    }
+
+
+    /**
+     * Main method to schedule job
+     */
+    public void scheduleJob(ScheduleProps props) {
+        var scheduler = schedulerFactoryBean.getScheduler();
+        var jobKey = getJobKeyByIdentity(props.jobKeyIdentity());
+
         try {
-            var scheduler = schedulerFactoryBean.getScheduler();
-            var jobKey = getJobKeyByIdentity(jobKeyIdentity, jobKeyType);
-
-            if (scheduler.checkExists(jobKey)) {
-                return;
+            var jobDetails = scheduler.getJobDetail(jobKey);
+            if (jobDetails != null) {
+                var jcs = props.jobCollisionHandlingStrategy() == null ? collisionHandlingStrategy :
+                        props.jobCollisionHandlingStrategy();
+                jcs.handle(scheduler, jobDetails);
             }
+        } catch (JobCollisionException e) {
+            log.warn(e.getLocalizedMessage());
+            return;
+        } catch (SchedulerException e) {
+            log.warn(e.getMessage(), e);
+        }
 
-            var jobData = new JobDataMap();
-            jobData.put(ID.name(), jobKeyIdentity);
-            jobData.put(TYPE.name(), jobKeyType);
-            jobData.put(LOGIN.name(), CurrentUser.getCurrentUserLogin());
+        var jobData = new JobDataMap();
 
-            if (jobDataMapCustomizer != null) {
-                jobDataMapCustomizer.customize(jobData);
-            } else {
-                jobDataCustomizer(jobData);
-            }
+        if (props.jobDataMapCustomizer() != null)
+            props.jobDataMapCustomizer().customize(jobData);
 
-            JobDetail jobDetail = newJob(jobClass)
-                    .ofType(jobClass)
-                    .withIdentity(jobKey)
-                    .setJobData(jobData)
-                    .build();
+        if (jobDataMapCustomizerEnhancer != null)
+            jobDataMapCustomizerEnhancer.customize(jobData);
 
-            TriggerBuilder<Trigger> triggerBuilder = newTrigger()
-                    .withIdentity(new TriggerKey(
-                            QrtzUtils.getJobKeyByIdentity(jobKeyIdentity, jobKeyType),
-                            resourceTriggerGroup));
+        var jobDetail = newJob(props.jobClass())
+                .ofType(props.jobClass())
+                .withIdentity(jobKey)
+                .setJobData(jobData)
+                .requestRecovery()
+                .build();
 
-            if (triggerCustomizer != null) {
-                triggerCustomizer.customize(triggerBuilder);
-            } else {
-                triggerCustomizer(triggerBuilder);
-            }
+        Function<String, TriggerKey> triggerKeyMapper = triggerName -> new TriggerKey(triggerName,
+                resourceTriggerGroup);
 
-            Trigger trigger = triggerBuilder.build();
+        var triggerBuilder = newTrigger()
+                .withIdentity(props.triggerKeyIdentity(), resourceTriggerGroup);
 
+        triggerDescription.ifPresent(triggerBuilder::withDescription);
+
+        props.triggerCustomizer().customize(triggerKeyMapper, triggerBuilder);
+
+        if (triggerCustomizerEnhancer != null)
+            triggerCustomizerEnhancer.customize(triggerKeyMapper, triggerBuilder);
+
+        var trigger = triggerBuilder.build();
+
+        try {
             Date nextFireTime = scheduler.scheduleJob(jobDetail, trigger);
             log.info(getLogMsg(nextFireTime, jobKey));
         } catch (SchedulerException e) {
             log.error(e.getMessage(), e);
-            throw new CztRuntimeException(Messages.INTERNAL_SERVER_ERROR, e.getMessage());
+            throw new SchedulerOperationException(e);
         }
     }
 
     /**
-     * Customize the job data map for a scheduled job.
-     * Can be overridden to customize the job data map for a scheduled job.
+     * Get log message
      *
-     * @param customizer the job data map to customize
+     * @param nextFireTime next fire time
+     * @param jobKey       job key
+     * @return log message
      */
-    protected void jobDataCustomizer(final JobDataMap customizer) {
-    }
-
-    /**
-     * Customize the job data map for a scheduled job.
-     * Can be overridden to customize the job data map for a scheduled job.
-     *
-     * @param triggerBuilder the job data map to customize
-     */
-    protected void triggerCustomizer(final TriggerBuilder<?> triggerBuilder) {
-    }
-
-    // TODO: check app exception handling
-    @Override
-    public void deleteJobByIdentity(String id, String type) {
-        try {
-            var scheduler = schedulerFactoryBean.getScheduler();
-            var jobKey = getJobKeyByIdentity(id, type);
-
-            if (!scheduler.checkExists(jobKey)) {
-                return;
-            }
-
-            scheduler.deleteJob(jobKey);
-        } catch (SchedulerException e) {
-            log.error(e.getMessage(), e);
-            throw new CztRuntimeException(Messages.INTERNAL_SERVER_ERROR, e.getMessage());
-        }
-    }
-
     private String getLogMsg(Date nextFireTime, JobKey jobKey) {
         return String.format("""
-                Locking: Trigger created: %s
+                Trigger created: %s
                     Current time: %s
                     Next fire time: %s
                 """, jobKey, new Date(), nextFireTime);
-    }
-
-    @Override
-    public JobKey getJobKeyByIdentity(String id, String type) {
-        return new JobKey(QrtzUtils.getJobKeyByIdentity(id, type), resourceJobGroup);
-    }
-
-    @Override
-    public List<JobKey> getJobKeyByIdentity(List<LockItem> items) {
-        return items.stream().map(it -> getJobKeyByIdentity(it.resId(), it.resType())).toList();
     }
 }
