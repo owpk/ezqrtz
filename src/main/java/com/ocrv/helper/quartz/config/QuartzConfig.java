@@ -9,13 +9,14 @@ import org.springframework.beans.factory.config.PropertiesFactoryBean;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
+import org.springframework.core.env.Environment;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.scheduling.quartz.SchedulerFactoryBean;
 import org.springframework.scheduling.quartz.SpringBeanJobFactory;
 import org.springframework.transaction.PlatformTransactionManager;
 
-import javax.sql.DataSource;
 import java.io.IOException;
+import java.util.Objects;
 import java.util.Properties;
 
 @RequiredArgsConstructor
@@ -25,18 +26,18 @@ public class QuartzConfig {
     @Value("${czt.quartz.config.path:quartz.properties}")
     private String quartzConfigPath;
 
+    private final Environment environment;
+
     /**
      * Main quartz bean configuration
      */
     @Bean
-    SchedulerFactoryBean schedulerFactoryBean(DataSource dataSource,
-                                              PlatformTransactionManager txManager,
+    SchedulerFactoryBean schedulerFactoryBean(PlatformTransactionManager txManager,
                                               SpringBeanJobFactory jobFactory,
                                               JobsListenerService jobsListenerService, Trigger... triggers) throws IOException {
 
         var schedulerFactory = new SchedulerFactoryBean();
         schedulerFactory.setQuartzProperties(quartzProps());
-        schedulerFactory.setDataSource(dataSource);
         schedulerFactory.setTransactionManager(txManager);
         schedulerFactory.setJobFactory(jobFactory);
         schedulerFactory.setGlobalJobListeners(jobsListenerService);
@@ -69,7 +70,12 @@ public class QuartzConfig {
         var factoryBean = new PropertiesFactoryBean();
         factoryBean.setLocation(new ClassPathResource(quartzConfigPath));
         factoryBean.afterPropertiesSet();
-        return factoryBean.getObject();
+
+        var props = factoryBean.getObject();
+        var propsWithVariables = new Properties();
+        Objects.requireNonNull(props).stringPropertyNames().forEach(name -> propsWithVariables.put(name, environment.resolvePlaceholders(props.getProperty(name))));
+
+        return propsWithVariables;
     }
 
     @Bean
