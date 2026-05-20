@@ -1,5 +1,6 @@
 package com.ocrv.helper.quartz.config;
 
+import com.mchange.v2.c3p0.ComboPooledDataSource;
 import com.ocrv.helper.quartz.service.JobsListenerService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,6 +16,7 @@ import org.springframework.scheduling.quartz.SchedulerFactoryBean;
 import org.springframework.scheduling.quartz.SpringBeanJobFactory;
 import org.springframework.transaction.PlatformTransactionManager;
 
+import javax.sql.DataSource;
 import java.io.IOException;
 import java.util.Objects;
 import java.util.Properties;
@@ -22,6 +24,11 @@ import java.util.Properties;
 @RequiredArgsConstructor
 @Slf4j
 public class QuartzConfig {
+    public static final String PROPS_DS_DRIVER =    "org.quartz.dataSource.quartzDataSource.driver";
+    public static final String PROPS_DS_URLS =      "org.quartz.dataSource.quartzDataSource.URL";
+    public static final String PROPS_DS_USER =      "org.quartz.dataSource.quartzDataSource.user";
+    public static final String PROPS_DS_PASS =      "org.quartz.dataSource.quartzDataSource.password";
+    public static final String PROPS_DS_MAX_CONN =  "org.quartz.dataSource.quartzDataSource.maxConnections";
 
     @Value("${czt.quartz.config.path:quartz.properties}")
     private String quartzConfigPath;
@@ -29,15 +36,51 @@ public class QuartzConfig {
     private final Environment environment;
 
     /**
+     * C3P0 default pool
+     * <a href="https://www.mchange.com/projects/c3p0/#using_combopooleddatasource">c3po pool config</a>
+     */
+    public DataSource ds(Properties props) {
+        var dsDriver = prop(props, PROPS_DS_DRIVER);
+        var dsUrl = prop(props, PROPS_DS_URLS);
+        var dsUser = prop(props, PROPS_DS_USER);
+        var dsPass = prop(props, PROPS_DS_PASS);
+        var maxConn = Integer.parseInt(prop(props, PROPS_DS_MAX_CONN));
+
+        var cpds = new ComboPooledDataSource();
+        cpds.setDataSourceName("quartzDataSource");
+        try {
+            cpds.setDriverClass(dsDriver);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+
+        cpds.setJdbcUrl(dsUrl);
+        cpds.setUser(dsUser);
+        cpds.setPassword(dsPass);
+        cpds.setMinPoolSize(1);
+        cpds.setMaxPoolSize(maxConn);
+
+        return cpds;
+    }
+
+    private String prop(Properties props, String name) {
+        return (String) props.get(name);
+    }
+
+    /**
      * Main quartz bean configuration
      */
     @Bean
-    SchedulerFactoryBean schedulerFactoryBean(PlatformTransactionManager txManager,
-                                              SpringBeanJobFactory jobFactory,
-                                              JobsListenerService jobsListenerService, Trigger... triggers) throws IOException {
+    SchedulerFactoryBean schedulerFactoryBean(
+            PlatformTransactionManager txManager,
+            SpringBeanJobFactory jobFactory,
+            JobsListenerService jobsListenerService, Trigger... triggers) throws Exception {
 
+        var props = quartzProps();
         var schedulerFactory = new SchedulerFactoryBean();
-        schedulerFactory.setQuartzProperties(quartzProps());
+        var ds = ds(props);
+        schedulerFactory.setQuartzProperties(props);
+        schedulerFactory.setDataSource(ds);
         schedulerFactory.setTransactionManager(txManager);
         schedulerFactory.setJobFactory(jobFactory);
         schedulerFactory.setGlobalJobListeners(jobsListenerService);
@@ -73,7 +116,9 @@ public class QuartzConfig {
 
         var props = factoryBean.getObject();
         var propsWithVariables = new Properties();
-        Objects.requireNonNull(props).stringPropertyNames().forEach(name -> propsWithVariables.put(name, environment.resolvePlaceholders(props.getProperty(name))));
+        Objects.requireNonNull(props)
+                .stringPropertyNames()
+                .forEach(name -> propsWithVariables.put(name, environment.resolvePlaceholders(props.getProperty(name))));
 
         return propsWithVariables;
     }
@@ -111,5 +156,4 @@ public class QuartzConfig {
                     scheduler.getMetaData().getVersion());
         };
     }
-
 }
