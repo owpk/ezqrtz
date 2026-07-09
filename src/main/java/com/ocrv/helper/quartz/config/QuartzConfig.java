@@ -59,6 +59,9 @@ public class QuartzConfig {
         cpds.setPassword(dsPass);
         cpds.setMinPoolSize(1);
         cpds.setMaxPoolSize(maxConn);
+        cpds.setIdleConnectionTestPeriod(60);
+        cpds.setPreferredTestQuery("SELECT 1");
+        cpds.setMaxIdleTimeExcessConnections(120);
 
         return cpds;
     }
@@ -86,6 +89,7 @@ public class QuartzConfig {
         schedulerFactory.setGlobalJobListeners(jobsListenerService);
         schedulerFactory.setStartupDelay(5);
         schedulerFactory.setOverwriteExistingJobs(true);
+        schedulerFactory.setWaitForJobsToCompleteOnShutdown(true);
 
         if (triggers != null && triggers.length > 0) {
             schedulerFactory.setTriggers(triggers);
