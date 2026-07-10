@@ -1,9 +1,9 @@
 package com.ocrv.helper.quartz.utils;
 
-public final class QrtzUtils {
+import lombok.experimental.UtilityClass;
 
-    private QrtzUtils() {
-    }
+@UtilityClass
+public final class QrtzUtils {
 
     public static String getLockingId(String id, String type) {
         return id + "_" + type;

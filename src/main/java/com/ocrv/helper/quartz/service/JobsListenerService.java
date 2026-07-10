@@ -6,6 +6,8 @@ import org.quartz.JobExecutionException;
 import org.quartz.JobListener;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
 @Slf4j
 public class JobsListenerService implements JobListener {
@@ -27,8 +29,9 @@ public class JobsListenerService implements JobListener {
 
     @Override
     public void jobWasExecuted(JobExecutionContext context, JobExecutionException jobException) {
-        log.info("Job was executed: {}" + (jobException != null ? " with exception: " + jobException.getMessage() : ""),
-                context.getJobDetail().getKey().getName());
+        var msg = Optional.ofNullable(jobException).map(ex ->
+                " with exception: " + ex.getMessage()).orElse("");
+        log.info("Job was executed: {}, {}", msg, context.getJobDetail().getKey().getName());
     }
 
 }

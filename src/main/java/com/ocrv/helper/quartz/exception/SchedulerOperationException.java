@@ -1,6 +1,7 @@
 package com.ocrv.helper.quartz.exception;
 
-public class SchedulerOperationException extends RuntimeException {
+public final class SchedulerOperationException extends CztQuartzException {
+
     public SchedulerOperationException(String message, Throwable cause) {
         super(message, cause);
     }
