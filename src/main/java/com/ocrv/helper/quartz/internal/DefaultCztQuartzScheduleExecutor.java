@@ -34,6 +34,17 @@ import static org.quartz.JobBuilder.newJob;
 import static org.quartz.SimpleScheduleBuilder.simpleSchedule;
 import static org.quartz.TriggerBuilder.newTrigger;
 
+/**
+ * Реализация {@link CztQuartzScheduleExecutor} по умолчанию.
+ * <p>
+ * Инкапсулирует работу с Quartz {@link Scheduler}: создание, удаление,
+ * приостановку и возобновление задач и триггеров. Все операции с ключами
+ * выполняются через {@link SchedulerNamespace}, что обеспечивает изоляцию
+ * групп jobs/triggers. Перед каждой операцией планирования вызываются
+ * зарегистрированные {@link SchedulerInterceptor}.
+ *
+ * @author Vyacheslav Vorobev
+ */
 @Slf4j
 public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecutor {
 
@@ -64,6 +75,19 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
                 .build());
     }
 
+    /**
+     * Планирует новую задачу согласно {@link ScheduleRequest}.
+     * <p>
+     * Сначала разрешается коллизия с уже существующей задачей через
+     * {@link CollisionStrategy}. Если коллизия не разрешена — задача не
+     * планируется. Перед и после планирования вызываются перехватчики
+     * {@link SchedulerInterceptor#beforeSchedule} и
+     * {@link SchedulerInterceptor#afterSchedule} соответственно.
+     *
+     * @param request описание параметров планирования
+     * @return результат с флагом {@code scheduled} и временем следующего запуска
+     * @throws SchedulerOperationException если Quartz выбросил {@link SchedulerException}
+     */
     @Override
     public ScheduleResult schedule(ScheduleRequest request) {
         try {
@@ -94,6 +118,18 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
         }
     }
 
+    /**
+     * Перепланирует существующий триггер новыми параметрами из {@link ScheduleRequest}.
+     * <p>
+     * Если триггер не найден — возвращает {@code scheduled=false} без исключения.
+     * Перед и после перепланирования вызываются перехватчики
+     * {@link SchedulerInterceptor#beforeReschedule} и
+     * {@link SchedulerInterceptor#afterReschedule}.
+     *
+     * @param request новые параметры планирования
+     * @return результат с флагом {@code scheduled} и обновлённым временем следующего запуска
+     * @throws SchedulerOperationException если Quartz выбросил {@link SchedulerException}
+     */
     @Override
     public ScheduleResult reschedule(ScheduleRequest request) {
         try {
@@ -231,7 +267,16 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
         return namespace.jobKey(identity);
     }
 
-    protected boolean resolveCollision(CollisionStrategy collisionStrategy, String jobIdentity) throws SchedulerException {
+    /**
+     * Проверяет, существует ли уже задача с указанным идентификатором,
+     * и если да — делегирует разрешение коллизии стратегии {@link CollisionStrategy}.
+     *
+     * @param collisionStrategy стратегия обработки коллизии
+     * @param jobIdentity       идентификатор задачи
+     * @return {@code true}, если можно создавать новую задачу; {@code false}, если стратегия запретила
+     * @throws SchedulerException при ошибке обращения к планировщику
+     */
+    public boolean resolveCollision(CollisionStrategy collisionStrategy, String jobIdentity) throws SchedulerException {
         var jobKey = namespace.jobKey(jobIdentity);
 
         if (!scheduler.checkExists(jobKey))
@@ -241,6 +286,13 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
                 .handle(scheduler, jobKey);
     }
 
+    /**
+     * Создаёт {@link JobDetail} на основе параметров из {@link ScheduleRequest}:
+     * класс задачи, идентификатор, описание, JobDataMap, флаги durability и recovery.
+     *
+     * @param request параметры планирования
+     * @return готовый {@link JobDetail}
+     */
     public JobDetail createJobDetails(ScheduleRequest request) {
 
         var builder = newJob(request.jobClass())
@@ -259,6 +311,20 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
         return builder.build();
     }
 
+    /**
+     * Создаёт {@link Trigger} на основе типа расписания из {@link ScheduleRequest}.
+     * <p>
+     * Поддерживаются три типа:
+     * <ul>
+     *   <li>{@link CronTriggerDefinition} — cron-выражение</li>
+     *   <li>{@link OnceTriggerDefinition} — одиночный запуск в заданный момент</li>
+     *   <li>{@link RepeatTriggerDefinition} — повторяющийся запуск с интервалом</li>
+     * </ul>
+     * Если задан {@link ScheduleRequest#triggerCustomizer()}, он применяется к builder'у.
+     *
+     * @param request параметры планирования
+     * @return готовый {@link Trigger}
+     */
     public Trigger createTrigger(ScheduleRequest request) {
         var builder = newTrigger()
                 .withIdentity(namespace.triggerKey(request.triggerIdentity()));
