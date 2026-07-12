@@ -30,16 +30,14 @@ import java.util.Properties;
 @RequiredArgsConstructor
 @Slf4j
 public class QuartzConfig {
-    public static final String PROPS_DS_DRIVER =    "org.quartz.dataSource.quartzDataSource.driver";
-    public static final String PROPS_DS_URLS =      "org.quartz.dataSource.quartzDataSource.URL";
-    public static final String PROPS_DS_USER =      "org.quartz.dataSource.quartzDataSource.user";
-    public static final String PROPS_DS_PASS =      "org.quartz.dataSource.quartzDataSource.password";
-    public static final String PROPS_DS_MAX_CONN =  "org.quartz.dataSource.quartzDataSource.maxConnections";
-
+    public static final String PROPS_DS_DRIVER = "org.quartz.dataSource.quartzDataSource.driver";
+    public static final String PROPS_DS_URLS = "org.quartz.dataSource.quartzDataSource.URL";
+    public static final String PROPS_DS_USER = "org.quartz.dataSource.quartzDataSource.user";
+    public static final String PROPS_DS_PASS = "org.quartz.dataSource.quartzDataSource.password";
+    public static final String PROPS_DS_MAX_CONN = "org.quartz.dataSource.quartzDataSource.maxConnections";
+    private final Environment environment;
     @Value("${czt.quartz.config.path:quartz.properties}")
     private String quartzConfigPath;
-
-    private final Environment environment;
 
     @Bean
     CztQuartzJobRegistrar jobRegistrar(Scheduler sfb, List<SchedulerInterceptor> interceptors) {

@@ -10,7 +10,7 @@ import java.util.stream.Collectors;
 @UtilityClass
 public class CronExpressions {
 
-    public String daily(LocalTime time) {
+    public static String daily(LocalTime time) {
         return "%d %d %d * * ?".formatted(
                 time.getSecond(),
                 time.getMinute(),
@@ -18,7 +18,7 @@ public class CronExpressions {
         );
     }
 
-    public String weekdays(LocalTime time) {
+    public static String weekdays(LocalTime time) {
         return "%d %d %d ? * MON-FRI".formatted(
                 time.getSecond(),
                 time.getMinute(),
@@ -26,7 +26,7 @@ public class CronExpressions {
         );
     }
 
-    public String weekends(LocalTime time) {
+    public static String weekends(LocalTime time) {
         return "%d %d %d ? * SAT,SUN".formatted(
                 time.getSecond(),
                 time.getMinute(),
@@ -34,8 +34,7 @@ public class CronExpressions {
         );
     }
 
-    public String weekly(LocalTime time, DayOfWeek... days) {
-
+    public static String weekly(LocalTime time, DayOfWeek... days) {
         var expression = Arrays.stream(days)
                 .map(CronExpressions::day)
                 .collect(Collectors.joining(","));
@@ -48,8 +47,7 @@ public class CronExpressions {
         );
     }
 
-    public String monthly(int dayOfMonth, LocalTime time) {
-
+    public static String monthly(int dayOfMonth, LocalTime time) {
         return "%d %d %d %d * ?".formatted(
                 time.getSecond(),
                 time.getMinute(),
@@ -58,8 +56,7 @@ public class CronExpressions {
         );
     }
 
-    private String day(DayOfWeek day) {
-
+    public static String day(DayOfWeek day) {
         return switch (day) {
             case MONDAY -> "MON";
             case TUESDAY -> "TUE";
@@ -69,7 +66,6 @@ public class CronExpressions {
             case SATURDAY -> "SAT";
             case SUNDAY -> "SUN";
         };
-
     }
 
 }

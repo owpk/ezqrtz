@@ -1,7 +1,6 @@
 package com.ocrv.helper.quartz.annotations;
 
 import com.ocrv.helper.quartz.internal.collision.CollisionStrategyType;
-import org.quartz.JobDataMap;
 import org.springframework.stereotype.Component;
 
 import java.lang.annotation.Documented;

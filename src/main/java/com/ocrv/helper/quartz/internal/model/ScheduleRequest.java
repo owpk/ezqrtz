@@ -39,7 +39,8 @@ public record ScheduleRequest(
         if (Objects.isNull(collisionStrategy))
             collisionStrategy = CollisionStrategyType.REPLACE_AND_RESCHEDULE_IF_EXISTS.getStrategy();
         if (Objects.isNull(jobDataCustomizer))
-            jobDataCustomizer = _ -> {};
+            jobDataCustomizer = _ -> {
+            };
         if (Objects.isNull(jobCustomizer))
             jobCustomizer = _ -> {
             };

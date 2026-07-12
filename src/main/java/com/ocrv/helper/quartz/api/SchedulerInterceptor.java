@@ -4,13 +4,44 @@ import com.ocrv.helper.quartz.internal.model.ScheduleRequest;
 
 import java.time.LocalDate;
 
+/**
+ * Перехватчик для операций планирования и перепланирования.
+ *
+ * @author Vyacheslav Vorobev
+ */
 public interface SchedulerInterceptor {
 
-    default void beforeSchedule(ScheduleRequest request) {}
+    /**
+     * Вызывается перед планированием задания.
+     *
+     * @param request запрос на планирование
+     */
+    default void beforeSchedule(ScheduleRequest request) {
+    }
 
-    default void afterSchedule(ScheduleRequest request, LocalDate nextFireTime) {}
+    /**
+     * Вызывается после планирования задания.
+     *
+     * @param request      запрос на планирование
+     * @param nextFireTime время следующего срабатывания запланированного задания
+     */
+    default void afterSchedule(ScheduleRequest request, LocalDate nextFireTime) {
+    }
 
-    default void beforeReschedule(ScheduleRequest request) {}
+    /**
+     * Вызывается перед перепланированием задания.
+     *
+     * @param request запрос на перепланирование
+     */
+    default void beforeReschedule(ScheduleRequest request) {
+    }
 
-    default void afterReschedule(ScheduleRequest request, LocalDate nextFireTime) {}
+    /**
+     * Вызывается после перепланирования задания.
+     *
+     * @param request      запрос на перепланирование
+     * @param nextFireTime время следующего срабатывания перепланированного задания
+     */
+    default void afterReschedule(ScheduleRequest request, LocalDate nextFireTime) {
+    }
 }

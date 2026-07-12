@@ -7,7 +7,7 @@ import org.quartz.Scheduler;
 /**
  * Strategy to handle job collisions.
  *
- * @author vyacheslav.vorobev
+ * @author Vyacheslav Vorobev
  */
 @FunctionalInterface
 public interface JobCollisionHandlingStrategy {

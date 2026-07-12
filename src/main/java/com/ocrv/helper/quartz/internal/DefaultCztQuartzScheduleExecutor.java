@@ -50,10 +50,10 @@ import static org.quartz.TriggerBuilder.newTrigger;
 @Slf4j
 public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecutor {
 
-    @Getter
-    private final Scheduler scheduler;
     protected final List<SchedulerInterceptor> interceptors;
     protected final QuartzTriggerNamesapce namespace;
+    @Getter
+    private final Scheduler scheduler;
 
     public DefaultCztQuartzScheduleExecutor(Scheduler scheduler,
                                             List<SchedulerInterceptor> interceptors) {
@@ -84,9 +84,23 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
                 .build());
     }
 
+    /**
+     * Планирует новую задачу согласно {@link ScheduleRequest}.
+     * <p>
+     * Сначала разрешается коллизия с уже существующей задачей через
+     * {@link CollisionStrategy}. Если коллизия не разрешена — задача не
+     * планируется. Перед и после планирования вызываются перехватчики
+     * {@link SchedulerInterceptor#beforeSchedule} и
+     * {@link SchedulerInterceptor#afterSchedule} соответственно.
+     *
+     * @param request         описание параметров планирования
+     * @param quartzNamesapce - пространство имен групп Quartz
+     * @return результат с флагом {@code scheduled} и временем следующего запуска
+     * @throws SchedulerOperationException если Quartz выбросил {@link SchedulerException}
+     */
     public ScheduleResult schedule(ScheduleRequest request, QuartzTriggerNamesapce quartzNamesapce) {
         try {
-            if (!resolveCollision(request.collisionStrategy(), request.jobIdentity(),
+            if (!resolveCollision(quartzNamesapce, request.collisionStrategy(), request.jobIdentity(),
                     () -> createJobDetails(request, quartzNamesapce),
                     () -> createTrigger(request, quartzNamesapce))) {
                 return ScheduleResult.builder().scheduled(false)
@@ -119,19 +133,6 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
         }
     }
 
-    /**
-     * Планирует новую задачу согласно {@link ScheduleRequest}.
-     * <p>
-     * Сначала разрешается коллизия с уже существующей задачей через
-     * {@link CollisionStrategy}. Если коллизия не разрешена — задача не
-     * планируется. Перед и после планирования вызываются перехватчики
-     * {@link SchedulerInterceptor#beforeSchedule} и
-     * {@link SchedulerInterceptor#afterSchedule} соответственно.
-     *
-     * @param request описание параметров планирования
-     * @return результат с флагом {@code scheduled} и временем следующего запуска
-     * @throws SchedulerOperationException если Quartz выбросил {@link SchedulerException}
-     */
     @Override
     public ScheduleResult schedule(ScheduleRequest request) {
         return schedule(request, namespace);
@@ -294,12 +295,14 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
      * @return {@code true}, если можно создавать новую задачу; {@code false}, если стратегия запретила
      * @throws SchedulerException при ошибке обращения к планировщику
      */
-    public boolean resolveCollision(CollisionStrategy collisionStrategy,
-                                    String jobIdentity,
-                                    Supplier<JobDetail> jobDetailFactory,
-                                    Supplier<Trigger> triggerFactory
+    public boolean resolveCollision(
+            QuartzTriggerNamesapce quartzNamesapce,
+            CollisionStrategy collisionStrategy,
+            String jobIdentity,
+            Supplier<JobDetail> jobDetailFactory,
+            Supplier<Trigger> triggerFactory
     ) throws SchedulerException {
-        var jobKey = namespace.jobKey(jobIdentity);
+        var jobKey = quartzNamesapce.jobKey(jobIdentity);
 
         if (!scheduler.checkExists(jobKey))
             return true;
@@ -329,7 +332,7 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
         if (request.description() != null)
             builder.withDescription(request.description());
 
-        if (request.durable())
+        if (Boolean.TRUE.equals(request.durable()))
             builder.storeDurably();
 
         if (request.requestRecovery())

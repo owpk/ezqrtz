@@ -14,7 +14,7 @@ import java.util.TimeZone;
 @Builder
 public record CronTriggerDefinition(
         Cron cron, @Nullable TimeZone timeZone
-        ) implements TriggerDefinition {
+) implements TriggerDefinition {
     public static final CronDefinition cronDefinition =
             CronDefinitionBuilder.instanceDefinitionFor(CronType.QUARTZ);
     public static final CronParser cronParser = new CronParser(cronDefinition);
@@ -25,6 +25,10 @@ public record CronTriggerDefinition(
 
     public CronTriggerDefinition(String cron) {
         this(cronParser.parse(cron), null);
+    }
+
+    public CronTriggerDefinition {
+        cron.validate();
     }
 
     public static CronTriggerDefinition of(String cron, @Nullable String zoneId) {
@@ -43,10 +47,6 @@ public record CronTriggerDefinition(
         if (zoneId != null)
             return new CronTriggerDefinition(cron, TimeZone.getTimeZone(zoneId));
         else return new CronTriggerDefinition(cron);
-    }
-
-    public CronTriggerDefinition {
-        cron.validate();
     }
 
     public String cronString() {

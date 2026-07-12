@@ -10,7 +10,6 @@ import com.ocrv.helper.quartz.utils.QrtzUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.Scheduler;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Component;
 
 import java.lang.invoke.MethodHandle;
 import java.util.List;
