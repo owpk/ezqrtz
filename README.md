@@ -82,18 +82,20 @@ ScheduleRequest request = ScheduleRequest.builder()
 ### Пример
 
 ```java
-@Component
+import com.ocrv.helper.quartz.annotations.CztCronJob;
+import com.ocrv.helper.quartz.annotations.Execute;
+
 @CztCronJob(
-    name = "daily-report",
-    group = "reports",
-    cron = "0 0 12 * * ?",
-    zoneId = "Europe/Moscow",
-    description = "Ежедневная выгрузка отчётов",
-    collisionStrategy = CollisionStrategyType.REPLACE_AND_RESCHEDULE_IF_EXISTS,
-    enabled = true
+        name = "daily-report",
+        group = "reports",
+        cron = "0 0 12 * * ?",
+        zoneId = "Europe/Moscow",
+        description = "Ежедневная выгрузка отчётов",
+        collisionStrategy = CollisionStrategyType.REPLACE_AND_RESCHEDULE_IF_EXISTS,
 )
-public class DailyReportJob implements Job {
-    @Override
+public class DailyReportJob {
+
+    @Execute
     public void execute(JobExecutionContext context) {
         // логика задания
     }
@@ -163,32 +165,6 @@ quartz-*.jar/org/quartz/impl/jdbcjobstore/tables_*.sql
 Выберите `.sql`-файл, соответствующий вашей СУБД (например, `tables_mysql_innodb.sql` для MySQL).
 
 ---
-
-## Архитектура
-
-```
-api/                          ← Публичные интерфейсы
-  ├─ CztQuartzScheduleExecutor
-  ├─ ScheduleExecutor / ScheduleResult
-  ├─ CollisionStrategy
-  ├─ SchedulerInterceptor
-  └─ ...
-
-annotations/                  ← Декоративные аннотации
-  ├─ @EnableCztQuartzScheduler
-  └─ @CztCronJob
-
-internal/                     ← Внутренняя реализация
-  ├─ DefaultCztQuartzScheduleExecutor
-  ├─ model/ (ScheduleRequest, ScheduleResult, TriggerDefinition)
-  └─ collision/ (CollisionStrategyType, ...Strategy)
-
-spring/                       ← Spring-интеграция
-  ├─ QuartzConfig              ← Автоматическая конфигурация
-  ├─ CztQuartzJobRegistrar     ← Регистрация аннотированных job'ов
-  ├─ QuartzBeanPostProcessor   ← Сканирование @CztCronJob
-  └─ SpringJobBridge           ← Мост между Quartz и Spring
-```
 
 ## Стратегии обработки коллизий
 
