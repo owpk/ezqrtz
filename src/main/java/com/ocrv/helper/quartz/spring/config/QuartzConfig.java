@@ -1,9 +1,14 @@
-package com.ocrv.helper.quartz.config;
+package com.ocrv.helper.quartz.spring.config;
 
 import com.mchange.v2.c3p0.ComboPooledDataSource;
+import com.ocrv.helper.quartz.api.SchedulerInterceptor;
 import com.ocrv.helper.quartz.service.JobsListenerService;
+import com.ocrv.helper.quartz.spring.CztQuartzJobRegistrar;
+import com.ocrv.helper.quartz.spring.QuartzBeanPostProcessor;
+import com.ocrv.helper.quartz.spring.QuartzStartup;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.quartz.Scheduler;
 import org.quartz.Trigger;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.PropertiesFactoryBean;
@@ -18,6 +23,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 
 import javax.sql.DataSource;
 import java.io.IOException;
+import java.util.List;
 import java.util.Objects;
 import java.util.Properties;
 
@@ -34,6 +40,21 @@ public class QuartzConfig {
     private String quartzConfigPath;
 
     private final Environment environment;
+
+    @Bean
+    CztQuartzJobRegistrar jobRegistrar(Scheduler sfb, List<SchedulerInterceptor> interceptors) {
+        return new CztQuartzJobRegistrar(sfb, interceptors);
+    }
+
+    @Bean
+    QuartzBeanPostProcessor quartzBeanPostProcessor(CztQuartzJobRegistrar registrar) {
+        return new QuartzBeanPostProcessor(registrar);
+    }
+
+    @Bean
+    QuartzStartup quartzStartup(CztQuartzJobRegistrar registrar) {
+        return new QuartzStartup(registrar);
+    }
 
     /**
      * C3P0 default pool

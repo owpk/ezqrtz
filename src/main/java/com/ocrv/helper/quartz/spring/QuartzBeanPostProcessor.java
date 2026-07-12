@@ -1,0 +1,46 @@
+package com.ocrv.helper.quartz.spring;
+
+import com.ocrv.helper.quartz.annotations.CztCronJob;
+import com.ocrv.helper.quartz.annotations.Execute;
+import org.springframework.aop.support.AopUtils;
+import org.springframework.beans.BeansException;
+import org.springframework.beans.factory.config.BeanPostProcessor;
+import org.springframework.core.annotation.AnnotationUtils;
+import org.springframework.stereotype.Component;
+
+import java.lang.invoke.MethodHandle;
+import java.lang.invoke.MethodHandles;
+import java.lang.reflect.Method;
+import java.util.Arrays;
+
+@Component
+public record QuartzBeanPostProcessor(CztQuartzJobRegistrar registrar) implements BeanPostProcessor {
+
+    @Override
+    public Object postProcessAfterInitialization(Object bean, String beanName) throws BeansException {
+        Class<?> beanClass = AopUtils.getTargetClass(bean);
+
+        CztCronJob cztQuartzJob = AnnotationUtils.findAnnotation(
+                bean.getClass(),
+                CztCronJob.class);
+
+        if (cztQuartzJob == null)
+            return bean;
+
+        Method method = Arrays.stream(beanClass.getDeclaredMethods())
+                .filter(m -> m.isAnnotationPresent(Execute.class))
+                .findAny().orElseThrow(() -> new IllegalStateException("@Execute should be present on " + beanClass.getName()));
+
+        try {
+            method.setAccessible(true);
+            MethodHandle methodHandle = MethodHandles.lookup()
+                    .unreflect(method)
+                    .bindTo(bean);
+            registrar.register(bean, cztQuartzJob, methodHandle);
+        } catch (IllegalAccessException e) {
+            throw new RuntimeException(e);
+        }
+
+        return bean;
+    }
+}

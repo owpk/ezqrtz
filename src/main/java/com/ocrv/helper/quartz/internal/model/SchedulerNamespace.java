@@ -1,5 +1,6 @@
 package com.ocrv.helper.quartz.internal.model;
 
+import com.ocrv.helper.quartz.api.QuartzTriggerNamesapce;
 import lombok.Builder;
 import org.quartz.JobKey;
 import org.quartz.Scheduler;
@@ -9,10 +10,10 @@ import org.quartz.TriggerKey;
 public record SchedulerNamespace(
         String jobGroup,
         String triggerGroup
-) {
+) implements QuartzTriggerNamesapce {
 
-    public static SchedulerNamespace of() {
-        return new SchedulerNamespace(Scheduler.DEFAULT_GROUP, Scheduler.DEFAULT_GROUP);
+    public SchedulerNamespace() {
+        this(Scheduler.DEFAULT_GROUP, Scheduler.DEFAULT_GROUP);
     }
 
     public JobKey jobKey(String identity) {

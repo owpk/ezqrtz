@@ -2,6 +2,7 @@ package com.ocrv.helper.quartz.internal;
 
 import com.ocrv.helper.quartz.api.CollisionStrategy;
 import com.ocrv.helper.quartz.api.CztQuartzScheduleExecutor;
+import com.ocrv.helper.quartz.api.QuartzTriggerNamesapce;
 import com.ocrv.helper.quartz.api.SchedulerInterceptor;
 import com.ocrv.helper.quartz.exception.SchedulerOperationException;
 import com.ocrv.helper.quartz.internal.model.CronTriggerDefinition;
@@ -28,6 +29,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 import static org.quartz.CronScheduleBuilder.cronSchedule;
 import static org.quartz.JobBuilder.newJob;
@@ -51,18 +53,25 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
     @Getter
     private final Scheduler scheduler;
     protected final List<SchedulerInterceptor> interceptors;
-    protected final SchedulerNamespace namespace;
+    protected final QuartzTriggerNamesapce namespace;
+
+    public DefaultCztQuartzScheduleExecutor(Scheduler scheduler,
+                                            List<SchedulerInterceptor> interceptors) {
+        this.namespace = new SchedulerNamespace();
+        this.scheduler = scheduler;
+        this.interceptors = interceptors;
+    }
 
     public DefaultCztQuartzScheduleExecutor(Scheduler scheduler,
                                             List<SchedulerInterceptor> interceptors,
-                                            SchedulerNamespace namespace) {
+                                            QuartzTriggerNamesapce namespace) {
         this.namespace = namespace;
         this.scheduler = scheduler;
         this.interceptors = interceptors;
     }
 
     public DefaultCztQuartzScheduleExecutor(Scheduler scheduler,
-                                            SchedulerNamespace namespace) {
+                                            QuartzTriggerNamesapce namespace) {
         this(scheduler, List.of(), namespace);
     }
 
@@ -73,6 +82,41 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
                 .triggerGroup(triggerGroup)
                 .jobGroup(jobGroup)
                 .build());
+    }
+
+    public ScheduleResult schedule(ScheduleRequest request, QuartzTriggerNamesapce quartzNamesapce) {
+        try {
+            if (!resolveCollision(request.collisionStrategy(), request.jobIdentity(),
+                    () -> createJobDetails(request, quartzNamesapce),
+                    () -> createTrigger(request, quartzNamesapce))) {
+                return ScheduleResult.builder().scheduled(false)
+                        .appliedStrategy(request.collisionStrategy())
+                        .build();
+            }
+
+            interceptors.forEach(it ->
+                    it.beforeSchedule(request));
+
+            var jobDetail = createJobDetails(request, quartzNamesapce);
+            var trigger = createTrigger(request, quartzNamesapce);
+
+            var nextFireTime = scheduler.scheduleJob(jobDetail, trigger);
+
+            log.debug("Job '{}' scheduled. Next fire time: {}", jobDetail.getKey(), nextFireTime);
+
+            interceptors.forEach(it ->
+                    it.afterSchedule(request,
+                            LocalDate.ofInstant(nextFireTime.toInstant(), ZoneId.systemDefault())));
+
+            return ScheduleResult.builder()
+                    .scheduled(true)
+                    .nextFireTime(nextFireTime == null ? null : nextFireTime.toInstant())
+                    .appliedStrategy(request.collisionStrategy())
+                    .build();
+        } catch (SchedulerException ex) {
+            log.error("Failed to schedule job: {}", ex.getMessage());
+            throw new SchedulerOperationException("Failed to schedule job: " + ex.getMessage(), ex);
+        }
     }
 
     /**
@@ -90,32 +134,7 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
      */
     @Override
     public ScheduleResult schedule(ScheduleRequest request) {
-        try {
-            if (!resolveCollision(request.collisionStrategy(), request.jobIdentity())) {
-                return ScheduleResult.builder().scheduled(false).build();
-            }
-
-            interceptors.forEach(it ->
-                    it.beforeSchedule(request));
-
-            var jobDetail = createJobDetails(request);
-            var trigger = createTrigger(request);
-            var nextFireTime = scheduler.scheduleJob(jobDetail, trigger);
-
-            log.info("Job '{}' scheduled. Next fire time: {}", jobDetail.getKey(), nextFireTime);
-
-            interceptors.forEach(it ->
-                    it.afterSchedule(request,
-                            LocalDate.ofInstant(nextFireTime.toInstant(), ZoneId.systemDefault())));
-
-            return ScheduleResult.builder()
-                    .scheduled(true)
-                    .nextFireTime(nextFireTime == null ? null : nextFireTime.toInstant())
-                    .build();
-        } catch (SchedulerException ex) {
-            log.error("Failed to schedule job: {}", ex.getMessage());
-            throw new SchedulerOperationException("Failed to schedule job: " + ex.getMessage(), ex);
-        }
+        return schedule(request, namespace);
     }
 
     /**
@@ -137,17 +156,15 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
             var oldTrigger = scheduler.getTrigger(triggerKey);
             if (oldTrigger == null) {
                 log.warn("Trigger '{}' does not exist. Skipping reschedule.", triggerKey);
-                return ScheduleResult.builder().scheduled(false).build();
+                return ScheduleResult.builder().scheduled(false)
+                        .appliedStrategy(request.collisionStrategy()).build();
             }
 
             interceptors.forEach(it ->
                     it.beforeReschedule(request));
 
-            var trigger = createTrigger(request);
-            var nextFireTime = scheduler.rescheduleJob(
-                    triggerKey,
-                    trigger
-            );
+            var trigger = createTrigger(request, namespace);
+            var nextFireTime = scheduler.rescheduleJob(triggerKey, trigger);
 
             interceptors.forEach(it ->
                     it.afterReschedule(request,
@@ -156,6 +173,7 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
             return ScheduleResult.builder()
                     .scheduled(true)
                     .nextFireTime(nextFireTime.toInstant())
+                    .appliedStrategy(request.collisionStrategy())
                     .build();
         } catch (SchedulerException ex) {
             log.error("Failed to reschedule job: {}", ex.getMessage());
@@ -276,14 +294,21 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
      * @return {@code true}, если можно создавать новую задачу; {@code false}, если стратегия запретила
      * @throws SchedulerException при ошибке обращения к планировщику
      */
-    public boolean resolveCollision(CollisionStrategy collisionStrategy, String jobIdentity) throws SchedulerException {
+    public boolean resolveCollision(CollisionStrategy collisionStrategy,
+                                    String jobIdentity,
+                                    Supplier<JobDetail> jobDetailFactory,
+                                    Supplier<Trigger> triggerFactory
+    ) throws SchedulerException {
         var jobKey = namespace.jobKey(jobIdentity);
 
         if (!scheduler.checkExists(jobKey))
             return true;
 
-        return collisionStrategy
-                .handle(scheduler, jobKey);
+        return collisionStrategy.handle(
+                scheduler,
+                jobKey,
+                jobDetailFactory,
+                triggerFactory);
     }
 
     /**
@@ -293,11 +318,13 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
      * @param request параметры планирования
      * @return готовый {@link JobDetail}
      */
-    public JobDetail createJobDetails(ScheduleRequest request) {
+    public JobDetail createJobDetails(ScheduleRequest request, QuartzTriggerNamesapce quartzNamesapce) {
+        var jobDataMap = new JobDataMap();
+        request.jobDataCustomizer().accept(jobDataMap);
 
         var builder = newJob(request.jobClass())
-                .withIdentity(namespace.jobKey(request.jobIdentity()))
-                .usingJobData(new JobDataMap(request.jobData().values()));
+                .withIdentity(quartzNamesapce.jobKey(request.jobIdentity()))
+                .usingJobData(jobDataMap);
 
         if (request.description() != null)
             builder.withDescription(request.description());
@@ -325,24 +352,32 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
      * @param request параметры планирования
      * @return готовый {@link Trigger}
      */
-    public Trigger createTrigger(ScheduleRequest request) {
+    public Trigger createTrigger(ScheduleRequest request, QuartzTriggerNamesapce quartzNamesapce) {
         var builder = newTrigger()
-                .withIdentity(namespace.triggerKey(request.triggerIdentity()));
-        if (Objects.nonNull(request.triggerCustomizer()))
-            request.triggerCustomizer().accept(builder);
+                .withIdentity(quartzNamesapce.triggerKey(request.triggerIdentity()));
 
         if (Objects.nonNull(request.description()))
             builder.withDescription(request.description());
 
-        switch (request.trigger()) {
-            case CronTriggerDefinition cron -> builder.withSchedule(cronSchedule(cron.expression()));
-            case OnceTriggerDefinition once -> builder.startAt(Date.from(once.instant()));
-            case RepeatTriggerDefinition repeat -> builder.startNow()
-                    .withSchedule(simpleSchedule()
-                            .withIntervalInMilliseconds(repeat.interval().toMillis())
-                            .withRepeatCount(repeat.repeatCount())
-                    );
-        }
+        if (Objects.nonNull(request.triggerCustomizer()))
+            request.triggerCustomizer().accept(builder);
+
+        if (Objects.nonNull(request.trigger()))
+            switch (request.trigger()) {
+                case CronTriggerDefinition cron -> {
+                    var csb = cronSchedule(cron.cronString());
+                    if (Objects.nonNull(cron.timeZone()))
+                        csb.inTimeZone(cron.timeZone());
+                    builder.withSchedule(csb);
+                }
+                case OnceTriggerDefinition once -> builder.startAt(Date.from(once.instant()));
+                case RepeatTriggerDefinition repeat -> builder.startNow()
+                        .withSchedule(simpleSchedule()
+                                .withIntervalInMilliseconds(repeat.interval().toMillis())
+                                .withRepeatCount(repeat.repeatCount())
+                        );
+            }
+
         return builder.build();
     }
 
