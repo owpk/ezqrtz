@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.quartz.Scheduler;
 import org.quartz.Trigger;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.PropertiesFactoryBean;
 import org.springframework.boot.CommandLineRunner;
@@ -30,12 +31,17 @@ import java.util.Properties;
 @RequiredArgsConstructor
 @Slf4j
 public class QuartzConfig {
-    public static final String PROPS_DS_DRIVER = "org.quartz.dataSource.quartzDataSource.driver";
-    public static final String PROPS_DS_URLS = "org.quartz.dataSource.quartzDataSource.URL";
-    public static final String PROPS_DS_USER = "org.quartz.dataSource.quartzDataSource.user";
-    public static final String PROPS_DS_PASS = "org.quartz.dataSource.quartzDataSource.password";
-    public static final String PROPS_DS_MAX_CONN = "org.quartz.dataSource.quartzDataSource.maxConnections";
+
+    //@formatter:off
+    public static final String PROPS_DS_DRIVER =    "org.quartz.dataSource.quartzDataSource.driver";
+    public static final String PROPS_DS_URLS =      "org.quartz.dataSource.quartzDataSource.URL";
+    public static final String PROPS_DS_USER =      "org.quartz.dataSource.quartzDataSource.user";
+    public static final String PROPS_DS_PASS =      "org.quartz.dataSource.quartzDataSource.password";
+    public static final String PROPS_DS_MAX_CONN =  "org.quartz.dataSource.quartzDataSource.maxConnections";
+    //@formatter:on
+
     private final Environment environment;
+
     @Value("${czt.quartz.config.path:quartz.properties}")
     private String quartzConfigPath;
 
@@ -54,11 +60,19 @@ public class QuartzConfig {
         return new QuartzStartup(registrar);
     }
 
+    @Bean
+    QuartzSchemaInitializer quartzSchemaInitializer(@Qualifier("quartzDataSource") DataSource quartzDataSource) {
+        return new QuartzSchemaInitializer(quartzDataSource, environment);
+    }
+
     /**
      * C3P0 default pool
-     * <a href="https://www.mchange.com/projects/c3p0/#using_combopooleddatasource">c3po pool config</a>
+     * <a href=
+     * "https://www.mchange.com/projects/c3p0/#using_combopooleddatasource">c3po
+     * pool config</a>
      */
-    public DataSource ds(Properties props) {
+    @Bean(name = "quartzDataSource")
+    DataSource quartzDataSource(Properties props) {
         var dsDriver = prop(props, PROPS_DS_DRIVER);
         var dsUrl = prop(props, PROPS_DS_URLS);
         var dsUser = prop(props, PROPS_DS_USER);
@@ -96,13 +110,14 @@ public class QuartzConfig {
     SchedulerFactoryBean schedulerFactoryBean(
             PlatformTransactionManager txManager,
             SpringBeanJobFactory jobFactory,
-            JobsListenerService jobsListenerService, Trigger... triggers) throws Exception {
+            JobsListenerService jobsListenerService,
+            @Qualifier("quartzDataSource") DataSource quartzDataSource,
+            Trigger... triggers) throws Exception {
 
         var props = quartzProps();
         var schedulerFactory = new SchedulerFactoryBean();
-        var ds = ds(props);
         schedulerFactory.setQuartzProperties(props);
-        schedulerFactory.setDataSource(ds);
+        schedulerFactory.setDataSource(quartzDataSource);
         schedulerFactory.setTransactionManager(txManager);
         schedulerFactory.setJobFactory(jobFactory);
         schedulerFactory.setGlobalJobListeners(jobsListenerService);
@@ -139,9 +154,11 @@ public class QuartzConfig {
 
         var props = factoryBean.getObject();
         var propsWithVariables = new Properties();
+
         Objects.requireNonNull(props)
                 .stringPropertyNames()
-                .forEach(name -> propsWithVariables.put(name, environment.resolvePlaceholders(props.getProperty(name))));
+                .forEach(name -> propsWithVariables.put(
+                        name, environment.resolvePlaceholders(props.getProperty(name))));
 
         return propsWithVariables;
     }
@@ -152,7 +169,7 @@ public class QuartzConfig {
             var scheduler = schedulerFactoryBean.getScheduler();
             log.info("""
                             
-                            --- Quartz Scheduler Info ---
+                            --- Czt Quartz Scheduler Info ---
                             Scheduler Name: {}
                             Instance ID: {}
                             Scheduler Class: {}
