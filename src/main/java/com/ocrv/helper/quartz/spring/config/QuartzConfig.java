@@ -72,7 +72,8 @@ public class QuartzConfig {
      * pool config</a>
      */
     @Bean(name = "quartzDataSource")
-    DataSource quartzDataSource(Properties props) {
+    DataSource quartzDataSource() throws IOException {
+        var props = quartzProps();
         var dsDriver = prop(props, PROPS_DS_DRIVER);
         var dsUrl = prop(props, PROPS_DS_URLS);
         var dsUser = prop(props, PROPS_DS_USER);
