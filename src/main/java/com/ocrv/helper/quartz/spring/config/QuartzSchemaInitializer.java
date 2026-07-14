@@ -22,6 +22,7 @@ public class QuartzSchemaInitializer implements InitializingBean {
     public static final String JOB_STORE_CLASS_PROPERTY = "org.quartz.jobStore.class";
     //@formatter:on
 
+    private final QuartzSchemaDetector schemaDetector;
     private final DataSource dataSource;
     private final Environment environment;
 
@@ -34,6 +35,11 @@ public class QuartzSchemaInitializer implements InitializingBean {
 
         if (!shouldInitialize()) {
             log.info("Quartz schema initialization skipped because JDBC job store is not configured");
+            return;
+        }
+
+        if (schemaExists()) {
+            log.info("Quartz schema initialization skipped because it already exists");
             return;
         }
 
@@ -68,6 +74,10 @@ public class QuartzSchemaInitializer implements InitializingBean {
     private boolean shouldInitialize() {
         String jobStoreClass = environment.getProperty(JOB_STORE_CLASS_PROPERTY);
         return !StringUtils.hasText(jobStoreClass) || jobStoreClass.contains("jdbcjobstore");
+    }
+
+    private boolean schemaExists() {
+        return schemaDetector.schemaExists(dataSource);
     }
 
     private String resolveScriptLocation() {

@@ -2,6 +2,7 @@ package com.ocrv.helper.quartz.spring.config;
 
 import com.mchange.v2.c3p0.ComboPooledDataSource;
 import com.ocrv.helper.quartz.api.SchedulerInterceptor;
+import com.ocrv.helper.quartz.internal.collision.CollisionStrategyType;
 import com.ocrv.helper.quartz.service.JobsListenerService;
 import com.ocrv.helper.quartz.spring.CztQuartzJobRegistrar;
 import com.ocrv.helper.quartz.spring.QuartzBeanPostProcessor;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.PropertiesFactoryBean;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.core.env.Environment;
@@ -61,8 +63,14 @@ public class QuartzConfig {
     }
 
     @Bean
-    QuartzSchemaInitializer quartzSchemaInitializer(@Qualifier("quartzDataSource") DataSource quartzDataSource) {
-        return new QuartzSchemaInitializer(quartzDataSource, environment);
+    @ConditionalOnMissingBean
+    QuartzSchemaDetector quartzSchemaDetector() {
+        return new JdbcMetadataQuartzSchemaDetector();
+    }
+
+    @Bean
+    QuartzSchemaInitializer quartzSchemaInitializer(@Qualifier("quartzDataSource") DataSource quartzDataSource, QuartzSchemaDetector schemaDetector) {
+        return new QuartzSchemaInitializer(schemaDetector, quartzDataSource,environment);
     }
 
     /**
