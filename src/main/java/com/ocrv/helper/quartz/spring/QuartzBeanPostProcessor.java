@@ -2,19 +2,20 @@ package com.ocrv.helper.quartz.spring;
 
 import com.ocrv.helper.quartz.annotations.CztCronJob;
 import com.ocrv.helper.quartz.annotations.Execute;
+import lombok.RequiredArgsConstructor;
 import org.springframework.aop.support.AopUtils;
 import org.springframework.beans.BeansException;
 import org.springframework.beans.factory.config.BeanPostProcessor;
 import org.springframework.core.annotation.AnnotationUtils;
-import org.springframework.stereotype.Component;
 
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 
-@Component
-public record QuartzBeanPostProcessor(CztQuartzJobRegistrar registrar) implements BeanPostProcessor {
+@RequiredArgsConstructor
+public class QuartzBeanPostProcessor implements BeanPostProcessor {
+    private final CztQuartzJobRegistrar registrar;
 
     @Override
     public Object postProcessAfterInitialization(Object bean, String beanName) throws BeansException {

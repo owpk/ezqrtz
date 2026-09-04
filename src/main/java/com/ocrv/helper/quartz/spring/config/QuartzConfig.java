@@ -2,7 +2,6 @@ package com.ocrv.helper.quartz.spring.config;
 
 import com.mchange.v2.c3p0.ComboPooledDataSource;
 import com.ocrv.helper.quartz.api.SchedulerInterceptor;
-import com.ocrv.helper.quartz.internal.collision.CollisionStrategyType;
 import com.ocrv.helper.quartz.service.JobsListenerService;
 import com.ocrv.helper.quartz.spring.CztQuartzJobRegistrar;
 import com.ocrv.helper.quartz.spring.QuartzBeanPostProcessor;
@@ -70,7 +69,7 @@ public class QuartzConfig {
 
     @Bean
     QuartzSchemaInitializer quartzSchemaInitializer(@Qualifier("quartzDataSource") DataSource quartzDataSource, QuartzSchemaDetector schemaDetector) {
-        return new QuartzSchemaInitializer(schemaDetector, quartzDataSource,environment);
+        return new QuartzSchemaInitializer(schemaDetector, quartzDataSource, environment);
     }
 
     /**
@@ -173,36 +172,60 @@ public class QuartzConfig {
     }
 
     @Bean
-    CommandLineRunner printQuartzConfig(SchedulerFactoryBean schedulerFactoryBean) {
-        return args -> {
-            var scheduler = schedulerFactoryBean.getScheduler();
+    @ConditionalOnMissingBean
+    BootstrapLogger defaultBootstrapLogger() {
+        return logFmt -> {
             log.info("""
                             
-                            --- Czt Quartz Scheduler Info ---
-                            Scheduler Name: {}
-                            Instance ID: {}
-                            Scheduler Class: {}
-                            Is Started: {}
-                            Is In Standby Mode: {}
-                            Is Shutdown: {}
-                            Job Store Class: {}
-                            Thread Pool Class: {}
-                            Number of Jobs Executed: {}
-                            Clustered: {}
-                            Version: {}
-                            --------------------------------
-                            
-                            """, scheduler.getSchedulerName(),
-                    scheduler.getSchedulerInstanceId(),
-                    scheduler.getClass().getName(),
-                    scheduler.isStarted(),
-                    scheduler.isInStandbyMode(),
-                    scheduler.isShutdown(),
-                    scheduler.getMetaData().getJobStoreClass().getName(),
-                    scheduler.getMetaData().getThreadPoolClass().getName(),
-                    scheduler.getMetaData().getNumberOfJobsExecuted(),
-                    scheduler.getMetaData().isJobStoreClustered(),
-                    scheduler.getMetaData().getVersion());
+                            ── czt-qrtz :: quartz scheduler ───────────────────────
+                              Scheduler Name           {}
+                              Instance ID              {}
+                              Scheduler Class          {}
+                              Is Started               {}
+                              Is In Standby Mode       {}
+                              Is Shutdown              {}
+                              Job Store Class          {}
+                              Thread Pool Class        {}
+                              Number of Jobs Executed  {}
+                              Clustered                {}
+                              Version                  {}
+                            ───────────────────────────────────────────────────────
+
+                            """,
+                    logFmt.schedulerName(),
+                    logFmt.instanceId(),
+                    logFmt.schedulerClass(),
+                    logFmt.started(),
+                    logFmt.inStandbyMode(),
+                    logFmt.shutdown(),
+                    logFmt.jobStoreClass(),
+                    logFmt.threadPoolClass(),
+                    logFmt.numberOfJobsExecuted(),
+                    logFmt.clustered(),
+                    logFmt.version());
+        };
+    }
+
+    @Bean
+    CommandLineRunner printQuartzConfig(SchedulerFactoryBean schedulerFactoryBean,
+                                        BootstrapLogger bootstrapLogger) {
+        return _ -> {
+            var scheduler = schedulerFactoryBean.getScheduler();
+            var logFmt = BootstrapLog.builder()
+                    .schedulerName(scheduler.getSchedulerName())
+                    .instanceId(scheduler.getSchedulerInstanceId())
+                    .schedulerClass(scheduler.getClass().getName())
+                    .started(scheduler.isStarted())
+                    .inStandbyMode(scheduler.isInStandbyMode())
+                    .shutdown(scheduler.isShutdown())
+                    .jobStoreClass(scheduler.getMetaData().getJobStoreClass().getName())
+                    .threadPoolClass(scheduler.getMetaData().getThreadPoolClass().getName())
+                    .numberOfJobsExecuted(scheduler.getMetaData().getNumberOfJobsExecuted())
+                    .clustered(scheduler.getMetaData().isJobStoreClustered())
+                    .version(scheduler.getMetaData().getVersion())
+                    .build();
+
+            bootstrapLogger.onBoot(logFmt);
         };
     }
 }
