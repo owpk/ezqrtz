@@ -1,4 +1,4 @@
 include:
   - project: '${CI_PROJECT_ROOT_NAMESPACE}/ci'
     ref: master
-    file: '/gitlab/backend-libs.yml'
+    file: '/gitlab/backend-libs-subgroup.yml'
