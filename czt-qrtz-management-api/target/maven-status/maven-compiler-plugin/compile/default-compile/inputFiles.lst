@@ -15,7 +15,7 @@
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/rest/client/SchedulingManagementRestAdapterV1Impl.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/rest/controller/SchedulingManagementRemoteRestControllerAdapterV1.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/rest/controller/SchedulingManagementRestControllerAdapterV1.java
-/home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/rest/ex/RemoteOperationException.java
+/home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/rest/ex/CztRemoteSchedulerOperationException.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/api/InboundSchedulerManager.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/api/JobQueryService.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/api/RegisteredAdapter.java

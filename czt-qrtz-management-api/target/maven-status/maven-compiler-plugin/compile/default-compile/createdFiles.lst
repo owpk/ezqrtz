@@ -15,7 +15,6 @@ com/ocrv/helper/quartz/management/adapter/dto/KnownTypes.class
 com/ocrv/helper/quartz/management/adapter/InternalAdapterProps.class
 com/ocrv/helper/quartz/management/adapter/rest/client/SchedulingManagementRestAdapterV1Impl.class
 com/ocrv/helper/quartz/management/model/RemoteSchedulerProps.class
-com/ocrv/helper/quartz/management/adapter/rest/ex/RemoteOperationException.class
 com/ocrv/helper/quartz/management/api/SchedulerManager.class
 com/ocrv/helper/quartz/management/model/RemoteAdapterInfo$RemoteAdapterInfoBuilder.class
 com/ocrv/helper/quartz/management/ex/AdapterNotFoundException.class
@@ -35,6 +34,7 @@ com/ocrv/helper/quartz/management/model/TriggerState.class
 com/ocrv/helper/quartz/management/adapter/dto/JobDefInfoDto$JobDefInfoDtoBuilder.class
 com/ocrv/helper/quartz/management/spi/mapping/QuartzMapperUtils.class
 com/ocrv/helper/quartz/management/adapter/dto/JobDataCreateProperty$JobDataCreatePropertyBuilder.class
+com/ocrv/helper/quartz/management/adapter/rest/ex/CztRemoteSchedulerOperationException.class
 com/ocrv/helper/quartz/management/spi/adapter/QuartzSchedulerManagerAdapter$PatternMatcherFactory.class
 com/ocrv/helper/quartz/management/ex/SchedulerOperationException.class
 com/ocrv/helper/quartz/management/spi/adapter/QuartzSchedulerManagerAdapter.class
