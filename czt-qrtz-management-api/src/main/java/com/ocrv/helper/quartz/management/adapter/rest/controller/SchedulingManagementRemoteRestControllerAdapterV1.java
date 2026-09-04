@@ -5,7 +5,7 @@ import com.ocrv.helper.quartz.management.adapter.dto.JobDefInfoDto;
 import com.ocrv.helper.quartz.management.adapter.dto.TriggerDefCreateDto;
 import com.ocrv.helper.quartz.management.adapter.dto.TriggerDefUpdateDto;
 import com.ocrv.helper.quartz.management.adapter.dto.TriggerModifiedResult;
-import com.ocrv.helper.quartz.management.adapter.rest.ex.RemoteOperationException;
+import com.ocrv.helper.quartz.management.adapter.rest.ex.CztRemoteSchedulerOperationException;
 import com.ocrv.helper.quartz.management.model.RemoteAdapterInfo;
 import com.ocrv.helper.quartz.management.model.RemoteSchedulerProps;
 import com.ocrv.helper.quartz.management.model.TriggerDef;
@@ -20,7 +20,7 @@ public interface SchedulingManagementRemoteRestControllerAdapterV1 {
 
     JobDefDto getJob(
             String id,
-            String adapterId) throws RemoteOperationException;
+            String adapterId) throws CztRemoteSchedulerOperationException;
 
     JobDefInfoDto getJobDefinition(
             String id,
@@ -31,7 +31,7 @@ public interface SchedulingManagementRemoteRestControllerAdapterV1 {
 
     TriggerDef getTrigger(
             String id,
-            String adapterId) throws RemoteOperationException;
+            String adapterId) throws CztRemoteSchedulerOperationException;
 
     Set<String> listTriggerGroups(
             String adapterId);

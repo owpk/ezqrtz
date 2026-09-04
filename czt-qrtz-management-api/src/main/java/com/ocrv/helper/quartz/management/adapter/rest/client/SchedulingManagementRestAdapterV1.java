@@ -7,7 +7,7 @@ import com.ocrv.helper.quartz.management.adapter.dto.TriggerDefCreateDto;
 import com.ocrv.helper.quartz.management.adapter.dto.TriggerDefUpdateDto;
 import com.ocrv.helper.quartz.management.adapter.dto.TriggerModifiedResult;
 import com.ocrv.helper.quartz.management.adapter.rest.JobDataMapper;
-import com.ocrv.helper.quartz.management.adapter.rest.ex.RemoteOperationException;
+import com.ocrv.helper.quartz.management.adapter.rest.ex.CztRemoteSchedulerOperationException;
 import com.ocrv.helper.quartz.management.model.JobDef;
 import com.ocrv.helper.quartz.management.model.RemoteAdapterInfo;
 import com.ocrv.helper.quartz.management.model.TriggerDef;
@@ -26,9 +26,9 @@ public interface SchedulingManagementRestAdapterV1 {
 
     List<JobDefInfoDto> listRegisteredJobs();
 
-    JobDefDto getJob(String id) throws RemoteOperationException;
+    JobDefDto getJob(String id) throws CztRemoteSchedulerOperationException;
 
-    TriggerDef getTrigger(String id) throws RemoteOperationException;
+    TriggerDef getTrigger(String id) throws CztRemoteSchedulerOperationException;
 
     Set<String> listTriggerGroups();
 

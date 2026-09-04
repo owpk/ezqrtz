@@ -10,6 +10,7 @@ import io.vavr.control.Try;
 import org.quartz.Scheduler;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -18,14 +19,11 @@ import java.util.stream.Collectors;
 
 public class DefaultSchedulerManagementAdapter extends QuartzSchedulerManagerAdapter implements InboundSchedulerManager {
     private final InternalAdapterProps props;
-    private final Map<String, JobDef<Map<String, Class<?>>>> jobDefMap;
 
     public DefaultSchedulerManagementAdapter(Scheduler scheduler,
                                              InternalAdapterProps internalAdapterProps) {
         super(scheduler);
         this.props = internalAdapterProps;
-        this.jobDefMap = internalAdapterProps.jobInfoRegist().registeredJobs().stream()
-                .collect(Collectors.toMap(JobDef::getId, Function.identity()));
     }
 
     @Override
@@ -39,12 +37,14 @@ public class DefaultSchedulerManagementAdapter extends QuartzSchedulerManagerAda
 
     @Override
     public List<JobDef<Map<String, Class<?>>>> listJobs() {
-        return new ArrayList<>(jobDefMap.values());
+        return props.jobInfoRegistry().getAllJobs()
+                .stream().sorted(Comparator.comparing(JobDef::getId))
+                .toList();
     }
 
     @Override
     public JobDef<Map<String, Class<?>>> getJobDefinition(String id) {
-        return Optional.ofNullable(jobDefMap.get(id))
+        return props.jobInfoRegistry().getById(id)
                 .orElseThrow(() -> new JobNotFound("Job not found by id: " + id));
     }
 }

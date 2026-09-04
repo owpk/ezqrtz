@@ -6,7 +6,6 @@ com/ocrv/helper/quartz/management/adapter/dto/JobDataProperty.class
 com/ocrv/helper/quartz/management/api/InboundSchedulerManager.class
 com/ocrv/helper/quartz/management/adapter/rest/JobDataMapper.class
 com/ocrv/helper/quartz/management/model/TriggerFilter.class
-com/ocrv/helper/quartz/management/adapter/JobInfoRegist.class
 com/ocrv/helper/quartz/management/adapter/dto/JobDataCreateProperty.class
 com/ocrv/helper/quartz/management/model/JobDef.class
 com/ocrv/helper/quartz/management/adapter/dto/JobDefInfoDto.class
@@ -23,6 +22,7 @@ com/ocrv/helper/quartz/management/ex/AdapterNotFoundException.class
 com/ocrv/helper/quartz/management/spi/mapping/TriggerMapper$1.class
 com/ocrv/helper/quartz/management/adapter/dto/TriggerModifiedResult.class
 com/ocrv/helper/quartz/management/spi/adapter/QuartzSchedulerManagerAdapter$1.class
+com/ocrv/helper/quartz/management/adapter/JobInfoRegistry.class
 com/ocrv/helper/quartz/management/api/TriggerQueryService.class
 com/ocrv/helper/quartz/management/model/SchedulerStatus.class
 com/ocrv/helper/quartz/management/adapter/rest/client/SchedulingManagementRestAdapterV1.class

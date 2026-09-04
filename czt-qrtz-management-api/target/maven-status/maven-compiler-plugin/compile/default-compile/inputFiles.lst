@@ -1,6 +1,6 @@
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/DefaultSchedulerManagementAdapter.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/InternalAdapterProps.java
-/home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/JobInfoRegist.java
+/home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/JobInfoRegistry.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/dto/JobDataCreateProperty.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/dto/JobDataProperty.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz-management-api/src/main/java/com/ocrv/helper/quartz/management/adapter/dto/JobDefDto.java

@@ -5,7 +5,7 @@ import com.ocrv.helper.quartz.management.adapter.dto.JobDefInfoDto;
 import com.ocrv.helper.quartz.management.adapter.dto.TriggerDefCreateDto;
 import com.ocrv.helper.quartz.management.adapter.dto.TriggerDefUpdateDto;
 import com.ocrv.helper.quartz.management.adapter.dto.TriggerModifiedResult;
-import com.ocrv.helper.quartz.management.adapter.rest.ex.RemoteOperationException;
+import com.ocrv.helper.quartz.management.adapter.rest.ex.CztRemoteSchedulerOperationException;
 import com.ocrv.helper.quartz.management.api.InboundSchedulerManager;
 import com.ocrv.helper.quartz.management.model.RemoteAdapterInfo;
 import com.ocrv.helper.quartz.management.model.Result;
@@ -52,16 +52,16 @@ public class SchedulingManagementRestAdapterV1Impl implements SchedulingManageme
     }
 
     @Override
-    public JobDefDto getJob(String id) throws RemoteOperationException {
+    public JobDefDto getJob(String id) throws CztRemoteSchedulerOperationException {
         return inboundSchedulerManager.getJob(id)
                 .map(this::mapJob)
-                .getOrElseThrow(RemoteOperationException::new);
+                .getOrElseThrow(CztRemoteSchedulerOperationException::new);
     }
 
     @Override
-    public TriggerDef getTrigger(String id) throws RemoteOperationException {
+    public TriggerDef getTrigger(String id) throws CztRemoteSchedulerOperationException {
         return inboundSchedulerManager.getTrigger(id)
-                .getOrElseThrow(RemoteOperationException::new);
+                .getOrElseThrow(CztRemoteSchedulerOperationException::new);
     }
 
     @Override
