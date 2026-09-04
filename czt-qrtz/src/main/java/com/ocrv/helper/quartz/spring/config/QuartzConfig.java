@@ -7,6 +7,7 @@ import com.ocrv.helper.quartz.spring.QuartzBeanPostProcessor;
 import com.ocrv.helper.quartz.spring.QuartzStartup;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.quartz.JobListener;
 import org.quartz.Scheduler;
 import org.quartz.Trigger;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -117,7 +118,7 @@ public class QuartzConfig {
     SchedulerFactoryBean schedulerFactoryBean(
             PlatformTransactionManager txManager,
             SpringBeanJobFactory jobFactory,
-            JobsListenerService jobsListenerService,
+            List<JobListener> jobsListeners,
             @Qualifier("quartzDataSource") DataSource quartzDataSource,
             Trigger... triggers) throws Exception {
 
@@ -127,7 +128,7 @@ public class QuartzConfig {
         schedulerFactory.setDataSource(quartzDataSource);
         schedulerFactory.setTransactionManager(txManager);
         schedulerFactory.setJobFactory(jobFactory);
-        schedulerFactory.setGlobalJobListeners(jobsListenerService);
+        schedulerFactory.setGlobalJobListeners(jobsListeners.toArray(JobListener[]::new));
         schedulerFactory.setStartupDelay(5);
         schedulerFactory.setOverwriteExistingJobs(true);
         schedulerFactory.setWaitForJobsToCompleteOnShutdown(true);
@@ -173,36 +174,34 @@ public class QuartzConfig {
     @Bean
     @ConditionalOnMissingBean
     BootstrapLogger defaultBootstrapLogger() {
-        return logFmt -> {
-            log.info("""
-                            
-                            ── czt-qrtz :: quartz scheduler ───────────────────────
-                              Scheduler Name           {}
-                              Instance ID              {}
-                              Scheduler Class          {}
-                              Is Started               {}
-                              Is In Standby Mode       {}
-                              Is Shutdown              {}
-                              Job Store Class          {}
-                              Thread Pool Class        {}
-                              Number of Jobs Executed  {}
-                              Clustered                {}
-                              Version                  {}
-                            ───────────────────────────────────────────────────────
+        return logFmt -> log.info("""
+                        
+                        ── czt-qrtz :: quartz scheduler ───────────────────────
+                          Scheduler Name           {}
+                          Instance ID              {}
+                          Scheduler Class          {}
+                          Is Started               {}
+                          Is In Standby Mode       {}
+                          Is Shutdown              {}
+                          Job Store Class          {}
+                          Thread Pool Class        {}
+                          Number of Jobs Executed  {}
+                          Clustered                {}
+                          Version                  {}
+                        ───────────────────────────────────────────────────────
 
-                            """,
-                    logFmt.schedulerName(),
-                    logFmt.instanceId(),
-                    logFmt.schedulerClass(),
-                    logFmt.started(),
-                    logFmt.inStandbyMode(),
-                    logFmt.shutdown(),
-                    logFmt.jobStoreClass(),
-                    logFmt.threadPoolClass(),
-                    logFmt.numberOfJobsExecuted(),
-                    logFmt.clustered(),
-                    logFmt.version());
-        };
+                        """,
+                logFmt.schedulerName(),
+                logFmt.instanceId(),
+                logFmt.schedulerClass(),
+                logFmt.started(),
+                logFmt.inStandbyMode(),
+                logFmt.shutdown(),
+                logFmt.jobStoreClass(),
+                logFmt.threadPoolClass(),
+                logFmt.numberOfJobsExecuted(),
+                logFmt.clustered(),
+                logFmt.version());
     }
 
     @Bean
