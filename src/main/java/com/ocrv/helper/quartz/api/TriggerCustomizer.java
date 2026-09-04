@@ -10,39 +10,39 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Customizes Quartz {@link Trigger} definitions using a builder pattern.
+ * Настраивает определения {@link Trigger} Quartz с использованием builder-паттерна.
  *
- * @param <T> the type of {@link TriggerBuilder} being customized
- * @author vyacheslav vorobev
+ * @param <T> тип {@link TriggerBuilder}, который настраивается
+ * @author Vyacheslav Vorobev
  */
 public interface TriggerCustomizer<T extends TriggerBuilder<Trigger>> {
 
     /**
-     * Customizes the given trigger builder using a trigger key mapper.
+     * Настраивает указанный builder триггера с помощью маппера ключа триггера.
      *
-     * @param triggerKeyMapper function to create a {@link TriggerKey} from a trigger name
-     * @param triggerBuilder   the trigger builder to customize
+     * @param triggerKeyMapper функция для создания {@link TriggerKey} из имени триггера
+     * @param triggerBuilder   builder триггера для настройки
      */
     void customize(Function<String, TriggerKey> triggerKeyMapper, T triggerBuilder);
 
     /**
-     * Customizes the trigger builder using a fixed trigger group.
+     * Настраивает builder триггера с использованием фиксированной группы триггеров.
      *
-     * @param triggerGroup the group name for the trigger
-     * @tdparam triggerBuilder the trigger builder to customize
+     * @param triggerGroup   имя группы для триггера
+     * @param triggerBuilder builder триггера для настройки
      */
     default void customize(String triggerGroup, T triggerBuilder) {
         customize(triggerName -> new TriggerKey(triggerName, triggerGroup), triggerBuilder);
     }
 
     /**
-     * Attempts to retrieve an existing trigger from the scheduler using the provided key mapper and group.
+     * Пытается получить существующий триггер из планировщика с использованием указанного маппера ключей и группы.
      *
-     * @param triggerKeyMapper function to create a {@link TriggerKey}
-     * @param triggerGroup     the trigger group (used as input to the key mapper)
-     * @param fb               the scheduler factory bean
-     * @param exceptionHandler handler for any exceptions during lookup
-     * @return an {@link Optional} containing the trigger if found, or empty if not
+     * @param triggerKeyMapper функция для создания {@link TriggerKey}
+     * @param triggerGroup     группа триггеров (используется как входные данные для маппера ключей)
+     * @param fb               фабрика bean-компонентов планировщика
+     * @param exceptionHandler обработчик для любых исключений при поиске
+     * @return {@link Optional}, содержащий триггер, если найден, или пустой, если нет
      */
     default Optional<Trigger> customize(Function<String, TriggerKey> triggerKeyMapper, String triggerGroup, SchedulerFactoryBean fb,
                                         Consumer<Throwable> exceptionHandler) {
