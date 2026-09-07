@@ -1,21 +1,31 @@
 # backend-quartz-starter
 
-Spring-библиотека для удобной работы с **Quartz Scheduler**. Предоставляет DSL для программируемого планирования, декларативные аннотации для задания и автоматическую настройку persistent-хранилища Quartz с C3P0-пулом соединений.
+Spring-библиотека для удобной работы с **Quartz Scheduler**. Предоставляет DSL для программируемого планирования, декларативные аннотации для задания, автоматическую настройку persistent-хранилища Quartz с C3P0-пулом соединений и REST API для управления шедулерами.
 
 ## Основная концепция
 
-Библиотека закрывает три типичные боли Quartz:
+Библиотека закрывает четыре типичные боли Quartz:
 
 1. **Сложность создания заданий и триггеров** — вместо многострочных builder-цепочек достаточно одного `ScheduleRequest`.
 2. **Ручная регистрация и поддержка bean'ов** — аннотация `@CztCronJob` автоматически сканирует, регистрирует и планирует задания при старте приложения.
 3. **Настройка persistent-хранилища** — `QuartzConfig` автоматически создаёт DataSource на основе `quartz.properties`, настраивает C3P0-пул, транзакции и Spring-интеграцию.
+4. **Управление заданиями в рантайме** — REST API (`@EnableCztQuartzSchedulerManagement`) позволяет просматривать, создавать, обновлять, запускать и останавливать триггеры без перезапуска приложения.
 
 ## Быстрый старт
 
-Добавьте `@EnableCztQuartzScheduler` на конфигурационный класс:
+Добавьте `@EnableCztQuartzScheduler` на конфигурационный класс — этого достаточно для планирования:
 
 ```java
 @EnableCztQuartzScheduler
+@Configuration
+public class AppConfig { }
+```
+
+Чтобы дополнительно включить управление шедулерами через REST API, добавьте `@EnableCztQuartzSchedulerManagement`:
+
+```java
+@EnableCztQuartzScheduler
+@EnableCztQuartzSchedulerManagement
 @Configuration
 public class AppConfig { }
 ```
@@ -163,6 +173,95 @@ quartz-*.jar/org/quartz/impl/jdbcjobstore/tables_*.sql
 ```
 
 Выберите `.sql`-файл, соответствующий вашей СУБД (например, `tables_mysql_innodb.sql` для MySQL).
+
+---
+
+## 4. Управление шедулерами через REST API
+
+Аннотация `@EnableCztQuartzSchedulerManagement` подключает готовый REST-контроллер (`V1SchedulingManagementController`) для управления заданиями и триггерами в рантайме. Все эндпоинты доступны по базовому пути `/v1/scheduling/management`.
+
+### Аннотации интеграции
+
+| Аннотация | Что импортирует | Назначение |
+|-----------|-----------------|------------|
+| `@EnableCztQuartzScheduler` | `QuartzConfig` | Автоматическая настройка Quartz, DataSource и планирования |
+| `@EnableCztQuartzSchedulerManagement` | `V1SchedulingManagementController`, `QuartzManagementConfig` | REST API для управления шедулерами |
+
+`QuartzManagementConfig` регистрирует `InboundSchedulerManager` (адаптер над `Scheduler`) и `SchedulingManagementRestAdapterV1Impl` — слой между REST-контроллером и Quartz. Управление можно включать независимо от планирования: `@EnableCztQuartzSchedulerManagement` работает и без `@EnableCztQuartzScheduler`, если в контексте есть bean `Scheduler`.
+
+### Эндпоинты
+
+| Метод | Путь | Описание |
+|-------|------|----------|
+| GET | `/job?id=` | Задание с текущим JobDataMap |
+| GET | `/job/definition?id=` | Определение задания (класс и типы job data) |
+| GET | `/job/definitions` | Список зарегистрированных заданий |
+| GET | `/trigger?id=` | Триггер по идентификатору |
+| GET | `/triggers` | Поиск триггеров с фильтрами: `id`, `description`, `group`, `name`, `cronExpression`, `nextFireTimeFrom`, `nextFireTimeTo` |
+| GET | `/triggers/groups` | Список групп триггеров |
+| POST | `/trigger` | Создание триггера (опционально `startAt`, `endAt`) |
+| PUT | `/trigger` | Обновление триггера (опционально `startAt`, `endAt`) |
+| PUT | `/trigger/start?id=` | Запуск (resume) триггера |
+| PUT | `/trigger/stop?id=` | Остановка (pause) триггера |
+| GET | `/info` | Информация об адаптере и шедулере |
+
+### Примеры
+
+Создание триггера:
+
+```http
+POST /v1/scheduling/management/trigger?startAt=2026-09-07T12:00:00
+Content-Type: application/json
+
+{
+  "id": "my-trigger",
+  "jobId": "my-job",
+  "cronExpression": "0 0 12 * * ?",
+  "description": "Ежедневная выгрузка отчётов",
+  "jobData": {
+    "param": { "type": "string", "value": "value" }
+  }
+}
+```
+
+Остановка триггера:
+
+```http
+PUT /v1/scheduling/management/trigger/stop?id=my-trigger
+```
+
+Ответ операций изменения (`TriggerModifiedResult`):
+
+```json
+{
+  "id": "my-trigger",
+  "success": true,
+  "message": "Trigger successfully stopped"
+}
+```
+
+### Обработка ошибок
+
+`SchedulerManagementAdvice` маппит контролируемые исключения в корректные HTTP-статусы: `JobNotFound` / `TriggerNotFound` → `404`, остальные ошибки планировщика → `500` (`CztRemoteSchedulerOperationException`).
+
+### Управление удалёнными шедулерами
+
+Модуль `czt-qrtz-management-api` содержит клиентскую часть для управления внешними приложениями с подключённым management-API:
+
+- `SchedulingManagementRestAdapterV1` — контракт REST-адаптера (v1);
+- `SchedulerManagementV1RestClientHelper` — построение URL эндпоинтов по `baseUrl`;
+- `SchedulingManagementOutboundAdapterV1` — outbound-адаптер с указанием `adapterId` удалённого шедулера.
+
+Это позволяет одному сервису (например, панели администрирования) управлять триггерами нескольких приложений.
+
+### Состав модулей
+
+| Модуль | Назначение |
+|--------|------------|
+| `czt-qrtz-core` | Ядро: DSL `ScheduleRequest`, исполнители, стратегии коллизий |
+| `czt-qrtz` | Spring-интеграция: `QuartzConfig`, аннотации `@EnableCztQuartzScheduler` / `@EnableCztQuartzSchedulerManagement`, `@CztCronJob` |
+| `czt-qrtz-management-api` | API управления: модели, DTO, REST-контракты, клиентские хелперы |
+| `czt-qrtz-management` | Реализация: REST-контроллер, адаптеры над Quartz, обработка ошибок |
 
 ---
 
