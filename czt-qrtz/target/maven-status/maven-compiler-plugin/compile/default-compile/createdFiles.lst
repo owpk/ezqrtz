@@ -6,13 +6,10 @@ com/ocrv/helper/quartz/spring/CztQuartzJobRegistrar.class
 com/ocrv/helper/quartz/spring/SpringJobBridge.class
 com/ocrv/helper/quartz/spring/config/BootstrapLog.class
 com/ocrv/helper/quartz/spring/config/QuartzSchemaDetector.class
-com/ocrv/helper/quartz/management/V1SchedulingManagementController.class
 com/ocrv/helper/quartz/spring/config/QuartzConfig.class
 com/ocrv/helper/quartz/spring/QuartzStartup.class
-com/ocrv/helper/quartz/management/SchedulerManagementAdvice$ErrEntry.class
 com/ocrv/helper/quartz/spring/config/BootstrapLog$BootstrapLogBuilder.class
 com/ocrv/helper/quartz/spring/config/EnableCztQuartzSchedulerManagement.class
-com/ocrv/helper/quartz/management/SchedulerManagementAdvice.class
 com/ocrv/helper/quartz/spring/config/JdbcMetadataQuartzSchemaDetector.class
 com/ocrv/helper/quartz/spring/config/QuartzSchemaInitializer.class
 com/ocrv/helper/quartz/spring/CztQuartzJobRegistration.class

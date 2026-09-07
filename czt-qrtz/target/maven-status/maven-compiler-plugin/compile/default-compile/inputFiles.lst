@@ -1,6 +1,4 @@
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz/src/main/java/com/ocrv/helper/quartz/enums/JobDataMapConstants.java
-/home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz/src/main/java/com/ocrv/helper/quartz/management/SchedulerManagementAdvice.java
-/home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz/src/main/java/com/ocrv/helper/quartz/management/V1SchedulingManagementController.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz/src/main/java/com/ocrv/helper/quartz/spring/CztQuartzJobRegistrar.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz/src/main/java/com/ocrv/helper/quartz/spring/CztQuartzJobRegistration.java
 /home/user/ocrv/czt/libs/backend-quartz-starter/czt-qrtz/src/main/java/com/ocrv/helper/quartz/spring/QuartzBeanPostProcessor.java

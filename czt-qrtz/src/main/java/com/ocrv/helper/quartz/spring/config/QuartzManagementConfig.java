@@ -1,9 +1,9 @@
 package com.ocrv.helper.quartz.spring.config;
 
-import com.ocrv.helper.quartz.management.spi.adapter.DefaultSchedulerManagementAdapter;
 import com.ocrv.helper.quartz.management.api.InternalAdapterProps;
 import com.ocrv.helper.quartz.management.api.rest.client.SchedulingManagementRestAdapterV1Impl;
 import com.ocrv.helper.quartz.management.api.InboundSchedulerManager;
+import com.ocrv.helper.quartz.management.core.adapter.DefaultInboundSchedulerManagementAdapter;
 import org.quartz.Scheduler;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -18,9 +18,8 @@ public class QuartzManagementConfig {
     public InboundSchedulerManager defaultAdapter(
             Scheduler scheduler,
             InternalAdapterProps internalAdapterProps) {
-        return new DefaultSchedulerManagementAdapter(scheduler, internalAdapterProps);
+        return new DefaultInboundSchedulerManagementAdapter(scheduler, internalAdapterProps);
     }
-
 
     @Bean
     @ConditionalOnMissingBean
