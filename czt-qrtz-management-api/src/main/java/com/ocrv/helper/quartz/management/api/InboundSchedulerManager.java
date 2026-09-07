@@ -1,8 +1,8 @@
 package com.ocrv.helper.quartz.management.api;
 
-import com.ocrv.helper.quartz.management.model.RemoteAdapterInfo;
-import com.ocrv.helper.quartz.management.model.SchedulerStatus;
-import com.ocrv.helper.quartz.management.model.SchedulerType;
+import com.ocrv.helper.quartz.management.api.model.RemoteAdapterInfo;
+import com.ocrv.helper.quartz.management.api.model.SchedulerStatus;
+import com.ocrv.helper.quartz.management.api.model.SchedulerType;
 
 /**
  * Адаптер обертка для внешнего контроля над внутренним щедулером

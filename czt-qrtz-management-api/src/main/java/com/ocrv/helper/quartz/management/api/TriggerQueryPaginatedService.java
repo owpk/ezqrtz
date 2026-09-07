@@ -1,7 +1,7 @@
 package com.ocrv.helper.quartz.management.api;
 
-import com.ocrv.helper.quartz.management.model.TriggerDef;
-import com.ocrv.helper.quartz.management.model.TriggerFilter;
+import com.ocrv.helper.quartz.management.api.model.TriggerDef;
+import com.ocrv.helper.quartz.management.api.model.TriggerFilter;
 
 import java.util.List;
 

@@ -1,8 +1,8 @@
 package com.ocrv.helper.quartz.spring.config;
 
-import com.ocrv.helper.quartz.management.adapter.DefaultSchedulerManagementAdapter;
-import com.ocrv.helper.quartz.management.adapter.InternalAdapterProps;
-import com.ocrv.helper.quartz.management.adapter.rest.client.SchedulingManagementRestAdapterV1Impl;
+import com.ocrv.helper.quartz.management.spi.adapter.DefaultSchedulerManagementAdapter;
+import com.ocrv.helper.quartz.management.api.InternalAdapterProps;
+import com.ocrv.helper.quartz.management.api.rest.client.SchedulingManagementRestAdapterV1Impl;
 import com.ocrv.helper.quartz.management.api.InboundSchedulerManager;
 import org.quartz.Scheduler;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;

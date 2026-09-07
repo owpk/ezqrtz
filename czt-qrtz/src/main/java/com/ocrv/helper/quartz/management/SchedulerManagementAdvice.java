@@ -2,11 +2,11 @@ package com.ocrv.helper.quartz.management;
 
 import com.ocrv.helper.quartz.core.exception.CztQuartzException;
 import com.ocrv.helper.quartz.core.exception.JobCollisionException;
-import com.ocrv.helper.quartz.management.adapter.rest.ex.CztRemoteSchedulerOperationException;
-import com.ocrv.helper.quartz.management.ex.AdapterNotFoundException;
-import com.ocrv.helper.quartz.management.ex.CztSchedulerManagementException;
-import com.ocrv.helper.quartz.management.ex.JobNotFound;
-import com.ocrv.helper.quartz.management.ex.SchedulerOperationException;
+import com.ocrv.helper.quartz.management.api.rest.ex.CztRemoteSchedulerOperationException;
+import com.ocrv.helper.quartz.management.api.rest.ex.AdapterNotFoundException;
+import com.ocrv.helper.quartz.management.api.rest.ex.CztSchedulerManagementException;
+import com.ocrv.helper.quartz.management.api.rest.ex.JobNotFound;
+import com.ocrv.helper.quartz.management.api.rest.ex.SchedulerOperationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ControllerAdvice;

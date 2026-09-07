@@ -1,15 +1,15 @@
 package com.ocrv.helper.quartz.management;
 
-import com.ocrv.helper.quartz.management.adapter.dto.JobDefDto;
-import com.ocrv.helper.quartz.management.adapter.dto.JobDefInfoDto;
-import com.ocrv.helper.quartz.management.adapter.dto.TriggerDefCreateDto;
-import com.ocrv.helper.quartz.management.adapter.dto.TriggerDefUpdateDto;
-import com.ocrv.helper.quartz.management.adapter.dto.TriggerModifiedResult;
-import com.ocrv.helper.quartz.management.adapter.rest.client.SchedulingManagementRestAdapterV1Impl;
-import com.ocrv.helper.quartz.management.adapter.rest.controller.SchedulingManagementRestControllerAdapterV1;
-import com.ocrv.helper.quartz.management.model.RemoteAdapterInfo;
-import com.ocrv.helper.quartz.management.model.TriggerDef;
-import com.ocrv.helper.quartz.management.model.TriggerFilter;
+import com.ocrv.helper.quartz.management.api.dto.JobDefDto;
+import com.ocrv.helper.quartz.management.api.dto.JobDefInfoDto;
+import com.ocrv.helper.quartz.management.api.dto.TriggerDefCreateDto;
+import com.ocrv.helper.quartz.management.api.dto.TriggerDefUpdateDto;
+import com.ocrv.helper.quartz.management.api.dto.TriggerModifiedResult;
+import com.ocrv.helper.quartz.management.api.rest.client.SchedulingManagementRestAdapterV1Impl;
+import com.ocrv.helper.quartz.management.api.rest.controller.SchedulingManagementAdapterV1;
+import com.ocrv.helper.quartz.management.api.model.RemoteAdapterInfo;
+import com.ocrv.helper.quartz.management.api.model.TriggerDef;
+import com.ocrv.helper.quartz.management.api.model.TriggerFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -26,7 +26,7 @@ import java.util.Set;
 @RestController
 @RequestMapping(SchedulingManagementRestAdapterV1Impl.BASE_PATH)
 @RequiredArgsConstructor
-public class V1SchedulingManagementController implements SchedulingManagementRestControllerAdapterV1 {
+public class V1SchedulingManagementController implements SchedulingManagementAdapterV1 {
 
     private final SchedulingManagementRestAdapterV1Impl schedulingManager;
 

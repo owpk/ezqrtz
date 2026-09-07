@@ -1,6 +1,6 @@
 package com.ocrv.helper.quartz.management.api;
 
-import com.ocrv.helper.quartz.management.model.RemoteSchedulerProps;
+import com.ocrv.helper.quartz.management.api.model.RemoteSchedulerProps;
 
 import java.util.List;
 import java.util.Optional;
