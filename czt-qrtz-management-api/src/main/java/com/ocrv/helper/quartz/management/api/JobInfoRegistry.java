@@ -27,7 +27,7 @@ public class JobInfoRegistry {
     }
 
     public Optional<JobDef<Map<String, Class<?>>>> getById(@NonNull String id) {
-        return Optional.of(registeredJobs.get(id));
+        return Optional.ofNullable(registeredJobs.get(id));
     }
 
     public void registerJob(@NonNull JobDef<Map<String, Class<?>>> jobDef) {

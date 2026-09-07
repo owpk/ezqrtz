@@ -6,7 +6,6 @@ import org.jspecify.annotations.Nullable;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
-import java.util.function.UnaryOperator;
 
 public record Result<T>(boolean res,
                         @Nullable String message,
@@ -36,7 +35,7 @@ public record Result<T>(boolean res,
     }
 
     public <U> Result<U> map(Function<T, U> mapper) {
-        if (!res) return Result.failure(message);
+        if (!res) return propagateFailure();
         try {
             return value.map(it -> Result.success(mapper.apply(it)))
                     .orElse(Result.success());
@@ -46,7 +45,7 @@ public record Result<T>(boolean res,
     }
 
     public <U> Result<U> flatMap(Function<T, Result<U>> mapper) {
-        if (!res) return Result.failure(message);
+        if (!res) return propagateFailure();
         try {
             return value.map(mapper).orElse(Result.success());
         } catch (Exception e) {
@@ -54,12 +53,21 @@ public record Result<T>(boolean res,
         }
     }
 
+    /**
+     * Пересоздает failure с сохранением исходного {@link #err},
+     * чтобы тип ошибки не терялся при пробросе через map/flatMap.
+     */
+    private <U> Result<U> propagateFailure() {
+        return new Result<>(false, message, err, Optional.empty());
+    }
+
     public T getOrElse(T defaultValue) {
         return res ? value.orElse(defaultValue) : defaultValue;
     }
 
-    public T getOrElseThrow(UnaryOperator<RuntimeException> map) {
-        return value.orElseThrow(() -> map.apply(new RuntimeException(err)));
+    public T getOrElseThrow(Function<Throwable, RuntimeException> map) {
+        if (res) return value.orElseThrow();
+        throw map.apply(err != null ? err : new IllegalStateException(message));
     }
 
     public boolean isFailure() {

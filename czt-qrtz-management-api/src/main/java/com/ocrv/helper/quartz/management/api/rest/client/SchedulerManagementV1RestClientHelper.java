@@ -8,6 +8,8 @@ import com.ocrv.helper.quartz.management.api.model.TriggerDef;
 import com.ocrv.helper.quartz.management.api.model.TriggerFilter;
 import org.jspecify.annotations.Nullable;
 
+import java.nio.charset.StandardCharsets;
+import java.net.URLEncoder;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -137,13 +139,17 @@ public record SchedulerManagementV1RestClientHelper(String baseUrl) {
         queryBuilder.accept(params);
 
         var query = params.entrySet().stream()
-                .map(e -> e.getKey() + "=" + e.getValue())
+                .map(e -> urlEncode(e.getKey()) + "=" + urlEncode(e.getValue()))
                 .reduce((v1, v2) -> v1 + "&" + v2)
                 .map(result -> "?" + result)
                 .orElse("");
 
         var joined = String.join("", path);
         return baseUrl + BASE_PATH + joined + query;
+    }
+
+    private static String urlEncode(String value) {
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
 }

@@ -2,6 +2,7 @@ com/ocrv/helper/quartz/management/api/InboundSchedulerManager.class
 com/ocrv/helper/quartz/management/api/JobInfoRegistry.class
 com/ocrv/helper/quartz/management/api/rest/ex/CztRemoteSchedulerOperationException.class
 com/ocrv/helper/quartz/management/api/model/RemoteAdapterInfo$RemoteAdapterInfoBuilder.class
+com/ocrv/helper/quartz/management/api/rest/ex/TriggerNotFound.class
 com/ocrv/helper/quartz/management/api/InternalAdapterProps$InternalAdapterPropsBuilder.class
 com/ocrv/helper/quartz/management/api/rest/controller/SchedulingManagementAdapterV1.class
 com/ocrv/helper/quartz/management/api/rest/client/SchedulingManagementRestAdapterV1Impl.class

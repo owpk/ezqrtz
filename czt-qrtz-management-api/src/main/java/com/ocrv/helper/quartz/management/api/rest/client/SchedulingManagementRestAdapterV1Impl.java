@@ -6,6 +6,7 @@ import com.ocrv.helper.quartz.management.api.dto.TriggerDefCreateDto;
 import com.ocrv.helper.quartz.management.api.dto.TriggerDefUpdateDto;
 import com.ocrv.helper.quartz.management.api.dto.TriggerModifiedResult;
 import com.ocrv.helper.quartz.management.api.rest.ex.CztRemoteSchedulerOperationException;
+import com.ocrv.helper.quartz.management.api.rest.ex.CztSchedulerManagementException;
 import com.ocrv.helper.quartz.management.api.InboundSchedulerManager;
 import com.ocrv.helper.quartz.management.api.model.RemoteAdapterInfo;
 import com.ocrv.helper.quartz.management.api.model.Result;
@@ -57,13 +58,24 @@ public class SchedulingManagementRestAdapterV1Impl implements SchedulingManageme
     public JobDefDto getJob(String id) throws CztRemoteSchedulerOperationException {
         return inboundSchedulerManager.getJob(id)
                 .map(this::mapJob)
-                .getOrElseThrow(CztRemoteSchedulerOperationException::new);
+                .getOrElseThrow(this::unwrapFailure);
     }
 
     @Override
     public TriggerDef getTrigger(String id) throws CztRemoteSchedulerOperationException {
         return inboundSchedulerManager.getTrigger(id)
-                .getOrElseThrow(CztRemoteSchedulerOperationException::new);
+                .getOrElseThrow(this::unwrapFailure);
+    }
+
+    /**
+     * Контролируемые ошибки (not-found и т.п.) пробрасываются как есть,
+     * чтобы Advice смаппил их в корректный HTTP-статус (404);
+     * остальное оборачивается в CztRemoteSchedulerOperationException (500).
+     */
+    private RuntimeException unwrapFailure(Throwable err) {
+        if (err instanceof CztSchedulerManagementException czt)
+            return czt;
+        return new CztRemoteSchedulerOperationException(err);
     }
 
     @Override
@@ -107,6 +119,9 @@ public class SchedulingManagementRestAdapterV1Impl implements SchedulingManageme
     }
 
     private TriggerModifiedResult buildTriggerResult(String id, Result<Boolean> result, String action) {
+        if (result.isFailure() && result.err() instanceof CztSchedulerManagementException czt)
+            throw czt;
+
         boolean success = result.isSuccess() && result.getOrElse(false);
         String message = result.isSuccess() ?
                 (result.getOrElse(false) ?

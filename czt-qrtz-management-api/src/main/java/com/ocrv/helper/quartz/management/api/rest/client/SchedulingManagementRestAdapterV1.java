@@ -91,11 +91,12 @@ public interface SchedulingManagementRestAdapterV1 {
 
     default JobDefInfoDto mapJobDef(JobDef<Map<String, Class<?>>> job) {
         return JobDefInfoDto.builder()
-                .jobClass(job.getClass().getName())
+                .jobClass(job.getJobClass().getName())
                 .jobDataDefinition(job.getData().entrySet().stream()
                         .collect(Collectors.toMap(Map.Entry::getKey,
                                 it -> KnownTypes.of(it.getValue().getName())
-                                        .get())))
+                                        .orElseThrow(() -> new IllegalArgumentException(
+                                                "Unsupported job data type: " + it.getValue().getName())))))
                 .description(job.getDescription())
                 .id(job.getId())
                 .build();

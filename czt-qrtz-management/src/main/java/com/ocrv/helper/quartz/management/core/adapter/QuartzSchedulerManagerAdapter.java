@@ -2,6 +2,8 @@ package com.ocrv.helper.quartz.management.core.adapter;
 
 import com.ocrv.helper.quartz.management.api.SchedulerManager;
 import com.ocrv.helper.quartz.management.api.rest.ex.SchedulerOperationException;
+import com.ocrv.helper.quartz.management.api.rest.ex.TriggerNotFound;
+import com.ocrv.helper.quartz.management.api.rest.ex.JobNotFound;
 import com.ocrv.helper.quartz.management.api.model.JobDef;
 import com.ocrv.helper.quartz.management.api.model.Result;
 import com.ocrv.helper.quartz.management.api.model.TriggerDef;
@@ -44,7 +46,12 @@ public abstract class QuartzSchedulerManagerAdapter implements SchedulerManager 
 
     @Override
     public Result<JobDef<Map<String, Object>>> getJob(String id) {
-        return defTry(() -> scheduler.getJobDetail(QuartzMapperUtils.stringToJobKey(id)))
+        return defTry(() -> {
+                    var jobDetail = scheduler.getJobDetail(QuartzMapperUtils.stringToJobKey(id));
+                    if (jobDetail == null)
+                        throw new JobNotFound("Job not found: " + id);
+                    return jobDetail;
+                })
                 .map(this::mapJobDetail)
                 .map(Result::success)
                 .getOrElseGet(Result::failure);
@@ -94,13 +101,7 @@ public abstract class QuartzSchedulerManagerAdapter implements SchedulerManager 
 
     @Override
     public List<TriggerDef> listTriggers() {
-        return defTry(() -> scheduler.getTriggerKeys(GroupMatcher.anyGroup()))
-                .map(triggerKeys -> io.vavr.collection.Stream.ofAll(triggerKeys)
-                        .map(key -> defTry(() -> getTriggerThrowing(key))
-                                .flatMap(trigger -> defTry(() -> QuartzMapperUtils.fromQuartzTrigger(trigger,
-                                        getTriggerStateSafe(trigger.getKey()).get()))))
-                        .map(Try::get).toJavaList())
-                .getOrElse(List::of);
+        return listTriggers(TriggerFilter.empty());
     }
 
     @Override
@@ -139,7 +140,7 @@ public abstract class QuartzSchedulerManagerAdapter implements SchedulerManager 
                             return Try.failure(new IllegalStateException(String.format("Provided job does not implement %s interface", qrtzJob)));
                         }
                     }).orElse(Try.failure(
-                            new RuntimeException("Job not found or not registered, make sure you've registered job: " + def.getJobId())));
+                            new JobNotFound("Job not found or not registered, make sure you've registered job: " + def.getJobId())));
                 });
 
         return mapBoolean(fn);
@@ -204,11 +205,11 @@ public abstract class QuartzSchedulerManagerAdapter implements SchedulerManager 
     }
 
     private boolean matchesFilter(TriggerDef triggerDef, TriggerFilter filter) {
-        if (filter.hasId())
-            return matchesIdPattern(triggerDef.getId(), filter.id());
+        if (filter.hasId() && !matchesIdPattern(triggerDef.getId(), filter.id()))
+            return false;
 
-        if (filter.hasDescription())
-            return matchesDescriptionPattern(triggerDef.getDescription(), filter.description());
+        if (filter.hasDescription() && !matchesDescriptionPattern(triggerDef.getDescription(), filter.description()))
+            return false;
 
         if (filter.hasName()) {
             var name = filter.name();
@@ -239,8 +240,10 @@ public abstract class QuartzSchedulerManagerAdapter implements SchedulerManager 
 
         if (filter.hasNextFireTimeTo()) {
             var to = filter.nextFireTimeTo();
-            return triggerDef.getNextFireTime() != null &&
-                    !triggerDef.getNextFireTime().isAfter(to);
+            if (triggerDef.getNextFireTime() == null ||
+                    triggerDef.getNextFireTime().isAfter(to)) {
+                return false;
+            }
         }
 
         return true;
@@ -370,7 +373,7 @@ public abstract class QuartzSchedulerManagerAdapter implements SchedulerManager 
         }
 
         if (trigger == null)
-            throw new SchedulerOperationException("Trigger not found: " + key);
+            throw new TriggerNotFound("Trigger not found: " + key);
 
         return trigger;
     }
