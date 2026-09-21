@@ -4,6 +4,8 @@ import com.ocrv.helper.quartz.core.api.CollisionStrategy;
 import com.ocrv.helper.quartz.core.api.CztQuartzScheduleExecutor;
 import com.ocrv.helper.quartz.core.api.QuartzTriggerNamesapce;
 import com.ocrv.helper.quartz.core.api.SchedulerInterceptor;
+import com.ocrv.helper.quartz.core.api.SchedulerManagerAdapter;
+import com.ocrv.helper.quartz.core.exception.CztSchedulingException;
 import com.ocrv.helper.quartz.core.exception.SchedulerOperationException;
 import com.ocrv.helper.quartz.core.model.CronTriggerDefinition;
 import com.ocrv.helper.quartz.core.model.OnceTriggerDefinition;
@@ -13,6 +15,7 @@ import com.ocrv.helper.quartz.core.model.ScheduleResult;
 import com.ocrv.helper.quartz.core.model.SchedulerNamespace;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NullMarked;
 import org.quartz.JobDataMap;
 import org.quartz.JobDetail;
 import org.quartz.JobKey;
@@ -48,6 +51,7 @@ import static org.quartz.TriggerBuilder.newTrigger;
  * @author Vyacheslav Vorobev
  */
 @Slf4j
+@NullMarked
 public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecutor {
 
     protected final List<SchedulerInterceptor> interceptors;
@@ -103,7 +107,7 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
             if (!resolveCollision(quartzNamesapce, request.collisionStrategy(), request.jobIdentity(),
                     () -> createJobDetails(request, quartzNamesapce),
                     () -> createTrigger(request, quartzNamesapce))) {
-                return ScheduleResult.builder().scheduled(false)
+                return ScheduleResult.builder()
                         .appliedStrategy(request.collisionStrategy())
                         .build();
             }
@@ -216,47 +220,41 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
 
     @Override
     public boolean deleteJob(String identity) {
-        return trySafe(() -> {
-            return scheduler.deleteJob(namespace.jobKey(identity));
-        }, _ -> false);
+        return trySafe(() -> scheduler.deleteJob(namespace.jobKey(identity)), _ -> false);
     }
 
     @Override
     public boolean jobExists(String identity) {
-        return trySafe(() -> {
-            return scheduler.checkExists(namespace.jobKey(identity));
-        }, _ -> false);
+        return trySafe(() -> scheduler.checkExists(namespace.jobKey(identity)), _ -> false);
     }
 
     @Override
     public boolean triggerExists(String identity) {
-        return trySafe(() -> {
-            return scheduler.checkExists(namespace.triggerKey(identity));
-        }, _ -> false);
+        return trySafe(() -> scheduler.checkExists(namespace.triggerKey(identity)), _ -> false);
     }
 
     @Override
-    public void pauseJob(String identity, Consumer<Exception> onError) {
+    public void pauseJob(String identity, Consumer<CztSchedulingException> onError) {
         tryOr(() -> scheduler.pauseJob(namespace.jobKey(identity)), onError);
     }
 
     @Override
-    public void pauseTrigger(String identity, Consumer<Exception> onError) {
+    public void pauseTrigger(String identity, Consumer<CztSchedulingException> onError) {
         tryOr(() -> scheduler.pauseTrigger(namespace.triggerKey(identity)), onError);
     }
 
     @Override
-    public void resumeJob(String identity, Consumer<Exception> onError) {
+    public void resumeJob(String identity, Consumer<CztSchedulingException> onError) {
         tryOr(() -> scheduler.resumeJob(namespace.jobKey(identity)), onError);
     }
 
     @Override
-    public void resumeTrigger(String identity, Consumer<Exception> onError) {
+    public void resumeTrigger(String identity, Consumer<CztSchedulingException> onError) {
         tryOr(() -> scheduler.resumeTrigger(namespace.triggerKey(identity)), onError);
     }
 
     @Override
-    public void deleteJob(String identity, Consumer<Exception> onError) {
+    public void deleteJob(String identity, Consumer<CztSchedulingException> onError) {
         tryOr(() -> scheduler.deleteJob(namespace.jobKey(identity)), onError);
     }
 
@@ -393,11 +391,11 @@ public class DefaultCztQuartzScheduleExecutor implements CztQuartzScheduleExecut
         }
     }
 
-    private void tryOr(CheckedRunnable runnable, Consumer<Exception> onError) {
+    private void tryOr(CheckedRunnable runnable, Consumer<? super CztSchedulingException> onError) {
         try {
             runnable.run();
         } catch (Exception e) {
-            onError.accept(e);
+            onError.accept(new CztSchedulingException(e));
         }
     }
 

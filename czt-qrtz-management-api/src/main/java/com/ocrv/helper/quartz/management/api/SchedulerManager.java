@@ -1,7 +1,7 @@
 package com.ocrv.helper.quartz.management.api;
 
 /**
- * Интерфейс для управления внутренним шедулером
+ * Интерфейс для управления шедулером
  *
  * @author Vorobyev Vyacheslav
  */
