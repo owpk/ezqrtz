@@ -1,6 +1,8 @@
 package com.ocrv.helper.quartz.core.api;
 
+import com.ocrv.helper.quartz.core.exception.CztSchedulingException;
 import com.ocrv.helper.quartz.core.model.ScheduleResult;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * Исполнитель для планирования и перепланирования заданий.
@@ -8,6 +10,7 @@ import com.ocrv.helper.quartz.core.model.ScheduleResult;
  * @param <T> тип запроса на планирование
  * @author Vyacheslav Vorobev
  */
+@NullMarked
 public interface ScheduleExecutor<T> {
 
     /**
@@ -16,7 +19,7 @@ public interface ScheduleExecutor<T> {
      * @param request запрос на планирование
      * @return результат операции планирования
      */
-    ScheduleResult schedule(T request);
+    ScheduleResult schedule(T request) throws CztSchedulingException;
 
     /**
      * Перепланирует существующее задание на основе данного запроса.
@@ -24,5 +27,5 @@ public interface ScheduleExecutor<T> {
      * @param request запрос на перепланирование
      * @return результат операции перепланирования
      */
-    ScheduleResult reschedule(T request);
+    ScheduleResult reschedule(T request) throws CztSchedulingException;
 }

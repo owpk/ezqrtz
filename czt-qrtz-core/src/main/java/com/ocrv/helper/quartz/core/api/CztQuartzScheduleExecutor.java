@@ -1,6 +1,10 @@
 package com.ocrv.helper.quartz.core.api;
 
+import com.ocrv.helper.quartz.core.exception.CztSchedulingException;
+import com.ocrv.helper.quartz.core.exception.JobNotFound;
+import com.ocrv.helper.quartz.core.exception.TriggerNotFound;
 import com.ocrv.helper.quartz.core.model.ScheduleRequest;
+import org.jspecify.annotations.NullMarked;
 import org.quartz.JobDetail;
 import org.quartz.JobKey;
 import org.quartz.Scheduler;
@@ -15,6 +19,7 @@ import java.util.function.Consumer;
  *
  * @author Vyacheslav Vorobev
  */
+@NullMarked
 public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequest> {
 
     /**
@@ -30,7 +35,7 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор задания
      * @return true, если успешно поставлено на паузу, false в противном случае
      */
-    boolean pauseJob(String identity);
+    boolean pauseJob(String identity) throws CztSchedulingException;
 
     /**
      * Ставит на паузу триггер с указанным идентификатором.
@@ -38,7 +43,7 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор триггера
      * @return true, если успешно поставлено на паузу, false в противном случае
      */
-    boolean pauseTrigger(String identity);
+    boolean pauseTrigger(String identity) throws CztSchedulingException;
 
     /**
      * Снимает с паузы задание с указанным идентификатором.
@@ -46,7 +51,7 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор задания
      * @return true, если успешно снято с паузы, false в противном случае
      */
-    boolean resumeJob(String identity);
+    boolean resumeJob(String identity) throws CztSchedulingException;
 
     /**
      * Снимает с паузы триггер с указанным идентификатором.
@@ -54,7 +59,7 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор триггера
      * @return true, если успешно снято с паузы, false в противном случае
      */
-    boolean resumeTrigger(String identity);
+    boolean resumeTrigger(String identity) throws CztSchedulingException;
 
     /**
      * Удаляет задание с указанным идентификатором.
@@ -62,7 +67,7 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор задания
      * @return true, если успешно удалено, false в противном случае
      */
-    boolean deleteJob(String identity);
+    boolean deleteJob(String identity) throws CztSchedulingException;
 
     /**
      * Проверяет, существует ли задание с указанным идентификатором.
@@ -86,7 +91,7 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор задания
      * @param onError  колбэк, вызываемый при ошибке
      */
-    void pauseJob(String identity, Consumer<Exception> onError);
+    void pauseJob(String identity, Consumer<CztSchedulingException> onError);
 
     /**
      * Ставит на паузу триггер с указанным идентификатором, обрабатывая ошибки через колбэк.
@@ -94,7 +99,7 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор триггера
      * @param onError  колбэк, вызываемый при ошибке
      */
-    void pauseTrigger(String identity, Consumer<Exception> onError);
+    void pauseTrigger(String identity, Consumer<CztSchedulingException> onError);
 
     /**
      * Снимает с паузы задание с указанным идентификатором, обрабатывая ошибки через колбэк.
@@ -102,7 +107,7 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор задания
      * @param onError  колбэк, вызываемый при ошибке
      */
-    void resumeJob(String identity, Consumer<Exception> onError);
+    void resumeJob(String identity, Consumer<CztSchedulingException> onError);
 
     /**
      * Снимает с паузы триггер с указанным идентификатором, обрабатывая ошибки через колбэк.
@@ -110,7 +115,7 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор триггера
      * @param onError  колбэк, вызываемый при ошибке
      */
-    void resumeTrigger(String identity, Consumer<Exception> onError);
+    void resumeTrigger(String identity, Consumer<CztSchedulingException> onError);
 
     /**
      * Удаляет задание с указанным идентификатором, обрабатывая ошибки через колбэк.
@@ -118,7 +123,7 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор задания
      * @param onError  колбэк, вызываемый при ошибке
      */
-    void deleteJob(String identity, Consumer<Exception> onError);
+    void deleteJob(String identity, Consumer<CztSchedulingException> onError);
 
     /**
      * Возвращает триггер с указанным идентификатором.
@@ -134,7 +139,7 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор триггера
      * @return ключ триггера
      */
-    TriggerKey getTriggerKey(String identity);
+    TriggerKey getTriggerKey(String identity) throws TriggerNotFound;
 
     /**
      * Возвращает описание задания с указанным идентификатором.
@@ -150,5 +155,5 @@ public interface CztQuartzScheduleExecutor extends ScheduleExecutor<ScheduleRequ
      * @param identity идентификатор задания
      * @return ключ задания
      */
-    JobKey getJobKey(String identity);
+    JobKey getJobKey(String identity) throws JobNotFound;
 }

@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.quartz.JobListener;
 import org.quartz.Scheduler;
 import org.quartz.Trigger;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.config.PropertiesFactoryBean;
@@ -52,7 +53,7 @@ public class QuartzConfig {
     }
 
     @Bean
-    QuartzBeanPostProcessor quartzBeanPostProcessor(CztQuartzJobRegistrar registrar) {
+    static QuartzBeanPostProcessor quartzBeanPostProcessor(ObjectProvider<CztQuartzJobRegistrar> registrar) {
         return new QuartzBeanPostProcessor(registrar);
     }
 

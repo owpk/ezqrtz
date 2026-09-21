@@ -10,9 +10,8 @@ import lombok.extern.slf4j.Slf4j;
 public final class QrtzUtils {
 
     public static void logScheduleResult(ScheduleResult result, CztQuartzScheduleExecutor executor) {
-        log.info("Scheduler executor: {}, scheduled: {}, next fire time: {}, collision strategy: {}",
+        log.info("Scheduler executor: {}, next fire time: {}, collision strategy: {}",
                 executor.getClass().getSimpleName(),
-                result.scheduled(),
                 result.nextFireTime(),
                 result.appliedStrategy());
 

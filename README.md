@@ -178,16 +178,16 @@ quartz-*.jar/org/quartz/impl/jdbcjobstore/tables_*.sql
 
 ## 4. Управление шедулерами через REST API
 
-Аннотация `@EnableCztQuartzSchedulerManagement` подключает готовый REST-контроллер (`V1SchedulingManagementController`) для управления заданиями и триггерами в рантайме. Все эндпоинты доступны по базовому пути `/v1/scheduling/management`.
+Аннотация `@EnableCztQuartzSchedulerManagement` подключает готовый REST-контроллер (`InboundManagementController`) для управления заданиями и триггерами в рантайме. Все эндпоинты доступны по базовому пути `/v1/scheduling/management`.
 
 ### Аннотации интеграции
 
 | Аннотация | Что импортирует | Назначение |
 |-----------|-----------------|------------|
 | `@EnableCztQuartzScheduler` | `QuartzConfig` | Автоматическая настройка Quartz, DataSource и планирования |
-| `@EnableCztQuartzSchedulerManagement` | `V1SchedulingManagementController`, `QuartzManagementConfig` | REST API для управления шедулерами |
+| `@EnableCztQuartzSchedulerManagement` | `InboundManagementController`, `QuartzManagementConfig` | REST API для управления шедулерами |
 
-`QuartzManagementConfig` регистрирует `InboundSchedulerManager` (адаптер над `Scheduler`) и `SchedulingManagementRestAdapterV1Impl` — слой между REST-контроллером и Quartz. Управление можно включать независимо от планирования: `@EnableCztQuartzSchedulerManagement` работает и без `@EnableCztQuartzScheduler`, если в контексте есть bean `Scheduler`.
+`QuartzManagementConfig` регистрирует `DescriableSchedulerManager` (адаптер над `Scheduler`) и `DefaultSMRestClient` — слой между REST-контроллером и Quartz. Управление можно включать независимо от планирования: `@EnableCztQuartzSchedulerManagement` работает и без `@EnableCztQuartzScheduler`, если в контексте есть bean `Scheduler`.
 
 ### Эндпоинты
 
@@ -242,15 +242,15 @@ PUT /v1/scheduling/management/trigger/stop?id=my-trigger
 
 ### Обработка ошибок
 
-`SchedulerManagementAdvice` маппит контролируемые исключения в корректные HTTP-статусы: `JobNotFound` / `TriggerNotFound` → `404`, остальные ошибки планировщика → `500` (`CztRemoteSchedulerOperationException`).
+`SchedulerManagementAdvice` маппит контролируемые исключения в корректные HTTP-статусы: `JobNotFound` / `TriggerNotFound` → `404`, остальные ошибки планировщика → `500` (`RemoteSchedulerOperation`).
 
 ### Управление удалёнными шедулерами
 
 Модуль `czt-qrtz-management-api` содержит клиентскую часть для управления внешними приложениями с подключённым management-API:
 
-- `SchedulingManagementRestAdapterV1` — контракт REST-адаптера (v1);
-- `SchedulerManagementV1RestClientHelper` — построение URL эндпоинтов по `baseUrl`;
-- `SchedulingManagementOutboundAdapterV1` — outbound-адаптер с указанием `adapterId` удалённого шедулера.
+- `SMRestClient` — контракт REST-адаптера (v1);
+- `SMRestClientHelper` — построение URL эндпоинтов по `baseUrl`;
+- `OutboundManagementAdapter` — outbound-адаптер с указанием `adapterId` удалённого шедулера.
 
 Это позволяет одному сервису (например, панели администрирования) управлять триггерами нескольких приложений.
 
