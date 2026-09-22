@@ -80,10 +80,13 @@ public abstract class InternalQuartzSchedulerManagerAdapter implements Scheduler
         return defTryS(safeSupplier)
                 .map(triggerKeys -> io.vavr.collection.Stream.ofAll(triggerKeys)
                         .map(this::getTriggerThrowing)
-                        .map(trigger ->
-                                QuartzMapperUtils.fromQuartzTrigger(
-                                        trigger, getTriggerStateSafe(trigger.getKey()).getOrElseThrow())
+                        .map(trigger -> {
+                                    var triggerState = getTriggerStateSafe(trigger.getKey()).getOrElseThrow();
+                                    return QuartzMapperUtils.fromQuartzTrigger(trigger, triggerState);
+                                }
                         )
+                        .filter(Optional::isPresent)
+                        .map(Optional::get)
                         // Применяем дополнительные фильтры
                         .filter(triggerDef -> matchesFilter(triggerDef, filter))
                         .toJavaList()).get();
@@ -99,9 +102,11 @@ public abstract class InternalQuartzSchedulerManagerAdapter implements Scheduler
         var key = QuartzMapperUtils.stringToTriggerKey(id);
         Supplier<Trigger> quartKey = () -> getTriggerThrowing(key);
 
-        return defMap(defTryS(quartKey).map(trigger ->
-                QuartzMapperUtils.fromQuartzTrigger(trigger,
-                        getTriggerStateSafe(trigger.getKey()).getOrElseThrow())));
+        return defMap(defTryS(quartKey).map(trigger -> {
+            var state = getTriggerStateSafe(trigger.getKey()).getOrElseThrow();
+            return QuartzMapperUtils.fromQuartzTrigger(trigger, state)
+                    .orElseThrow(() -> new IllegalStateException("No value"));
+        }));
     }
 
     @Override

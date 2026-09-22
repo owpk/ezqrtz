@@ -2,6 +2,8 @@ package com.ocrv.helper.quartz.management.mapping;
 
 import com.ocrv.helper.quartz.management.api.model.TriggerDef;
 import com.ocrv.helper.quartz.management.api.model.TriggerState;
+import io.vavr.control.Try;
+import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.quartz.CronScheduleBuilder;
 import org.quartz.CronTrigger;
@@ -14,12 +16,14 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Date;
+import java.util.Optional;
 
 /**
  * Facade for mapping Quartz objects to internal model and vice versa.
  * 
  * @author Vyacheslav Vorobyev
  */
+@Slf4j
 public final class QuartzMapperUtils {
 
     private QuartzMapperUtils() {
@@ -67,8 +71,10 @@ public final class QuartzMapperUtils {
         return TriggerMapper.toQuartzTrigger(def, toDate(startAt), toDate(endAt));
     }
 
-    public static TriggerDef fromQuartzTrigger(Trigger trigger, Trigger.TriggerState state) {
-        return TriggerMapper.fromQuartzTrigger(trigger, state);
+    public static Optional<TriggerDef> fromQuartzTrigger(Trigger trigger, Trigger.TriggerState state) {
+        return Try.of(() -> TriggerMapper.fromQuartzTrigger(trigger, state))
+                .onFailure(e -> log.warn("Failed to convert Quartz trigger to internal model: {}, skipping trigger", e.getMessage()))
+                .toJavaOptional();
     }
 
     private static @Nullable Date toDate(LocalDateTime dateTime) {
