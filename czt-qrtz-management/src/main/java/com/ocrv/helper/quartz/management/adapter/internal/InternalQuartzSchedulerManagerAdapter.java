@@ -117,15 +117,15 @@ public abstract class InternalQuartzSchedulerManagerAdapter implements Scheduler
         var fn = defTryF(() -> QuartzMapperUtils.toQuartzTrigger(def, start, end))
                 .flatMapTry(it -> {
                     var qrtzJob = org.quartz.Job.class;
-                    var jobData = new JobDataMap(def.getJobData());
+                    var jobData = new JobDataMap(def.jobData());
 
-                    return Optional.of(getJobDefinition(def.getJobId())).map(job -> {
-                        if (Arrays.stream(job.getJobClass().getInterfaces())
+                    return Optional.of(getJobDefinition(def.jobId())).map(job -> {
+                        if (Arrays.stream(job.jobClass().getInterfaces())
                                 .anyMatch(declaredInterface -> declaredInterface.isAssignableFrom(qrtzJob))) {
-                            var targetJob = (Class<org.quartz.Job>) job.getJobClass();
+                            var targetJob = (Class<org.quartz.Job>) job.jobClass();
                             var jobDetail = JobBuilder.newJob(targetJob)
                                     .ofType(targetJob)
-                                    .withIdentity(new JobKey(job.getId(), def.getId()))
+                                    .withIdentity(new JobKey(job.id(), def.id()))
                                     .setJobData(jobData)
                                     .requestRecovery()
                                     .build();
@@ -134,7 +134,7 @@ public abstract class InternalQuartzSchedulerManagerAdapter implements Scheduler
                             return Try.failure(new IllegalStateException(String.format("Provided job does not implement %s interface", qrtzJob)));
                         }
                     }).orElse(Try.failure(
-                            new JobNotFound("Job not found or not registered, make sure you've registered job: " + def.getJobId())));
+                            new JobNotFound("Job not found or not registered, make sure you've registered job: " + def.jobId())));
                 });
 
         return mapBoolean(fn);
@@ -183,17 +183,18 @@ public abstract class InternalQuartzSchedulerManagerAdapter implements Scheduler
     }
 
     private boolean matchesFilter(TriggerDef triggerDef, TriggerFilter filter) {
-        if (filter.hasId() && !matchesIdPattern(triggerDef.getId(), filter.id()))
+        if (filter.hasId() && !matchesIdPattern(triggerDef.id(), filter.id()))
             return false;
 
-        if (filter.hasDescription() && !matchesDescriptionPattern(triggerDef.getDescription(), filter.description()))
+        if (filter.hasDescription() && !matchesDescriptionPattern(triggerDef.description(),
+                filter.description()))
             return false;
 
         if (filter.hasName()) {
             var name = filter.name();
             var nameMatcher = createNameMatcher(name);
 
-            var triggerKey = QuartzMapperUtils.stringToTriggerKey(triggerDef.getId());
+            var triggerKey = QuartzMapperUtils.stringToTriggerKey(triggerDef.id());
             if (!nameMatcher.isMatch(triggerKey)) {
                 return false;
             }
@@ -201,25 +202,25 @@ public abstract class InternalQuartzSchedulerManagerAdapter implements Scheduler
 
         if (filter.hasCronExpression()) {
             var cronExp = filter.cronExpression();
-            if (triggerDef.getCronExpression() == null ||
+            if (triggerDef.cronExpression() == null ||
                     (cronExp != null &&
-                            !cronExp.equals(triggerDef.getCronExpression()))) {
+                            !cronExp.equals(triggerDef.cronExpression()))) {
                 return false;
             }
         }
 
         if (filter.hasNextFireTimeFrom()) {
             var from = filter.nextFireTimeFrom();
-            if (triggerDef.getNextFireTime() == null ||
-                    triggerDef.getNextFireTime().isBefore(from)) {
+            if (triggerDef.nextFireTime() == null ||
+                    triggerDef.nextFireTime().isBefore(from)) {
                 return false;
             }
         }
 
         if (filter.hasNextFireTimeTo()) {
             var to = filter.nextFireTimeTo();
-            return triggerDef.getNextFireTime() != null &&
-                    !triggerDef.getNextFireTime().isAfter(to);
+            return triggerDef.nextFireTime() != null &&
+                    !triggerDef.nextFireTime().isAfter(to);
         }
 
         return true;

@@ -26,6 +26,13 @@ public record AdapterInfo(
         JobInfoRegistry jobInfoRegistry
 ) {
 
+    public AdapterInfo {
+        if (adapterDesc == null)
+            adapterDesc = "";
+        if (jobInfoRegistry == null)
+            jobInfoRegistry = new JobInfoRegistry();
+    }
+
     public AdapterInfo(String adapterId, String adapterDesc) {
         this(adapterId, adapterDesc, new JobInfoRegistry());
     }

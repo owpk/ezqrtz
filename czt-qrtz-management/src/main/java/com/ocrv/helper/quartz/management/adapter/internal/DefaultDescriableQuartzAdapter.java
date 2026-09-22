@@ -36,7 +36,7 @@ public class DefaultDescriableQuartzAdapter extends InternalQuartzSchedulerManag
     @Override
     public List<JobDef<Map<String, Class<?>>>> listJobs() {
         return props.jobInfoRegistry().getAllJobs()
-                .stream().sorted(Comparator.comparing(JobDef::getId))
+                .stream().sorted(Comparator.comparing(JobDef::id))
                 .toList();
     }
 

@@ -108,16 +108,16 @@ final class TriggerMapper {
                                           @Nullable Date endAt) {
         TriggerKey key;
 
-        if (def.getId().contains(":")) {
-            key = QuartzMapperUtils.stringToTriggerKey(def.getId());
+        if (def.id().contains(":")) {
+            key = QuartzMapperUtils.stringToTriggerKey(def.id());
         } else {
-            key = new TriggerKey(def.getId());
+            key = new TriggerKey(def.id());
         }
 
         var trigger = TriggerBuilder.newTrigger()
                 .withIdentity(key)
-                .withDescription(def.getDescription())
-                .withSchedule(CronScheduleBuilder.cronSchedule(def.getCronExpression()));
+                .withDescription(def.description())
+                .withSchedule(CronScheduleBuilder.cronSchedule(def.cronExpression()));
 
         if (startAt != null)
             trigger.startAt(startAt);

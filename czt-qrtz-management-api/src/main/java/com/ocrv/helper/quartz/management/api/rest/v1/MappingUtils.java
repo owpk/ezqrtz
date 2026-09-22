@@ -93,29 +93,29 @@ public final class MappingUtils {
     }
 
     public static JobDefDto mapJob(JobDef<Map<String, Object>> job) {
-        var jobData = job.getData().entrySet()
+        var jobData = job.data().entrySet()
                 .stream()
                 .collect(Collectors.toMap(Map.Entry::getKey,
                         it -> MappingUtils.mapToJobDataProperty(it.getValue())));
 
         return JobDefDto.builder()
-                .jobClass(job.getJobClass().getName())
+                .jobClass(job.jobClass().getName())
                 .jobDataMap(jobData)
-                .description(job.getDescription())
-                .id(job.getId())
+                .description(job.description())
+                .id(job.id())
                 .build();
     }
 
     public static JobDefInfoDto mapJobDef(JobDef<Map<String, Class<?>>> job) {
         return JobDefInfoDto.builder()
-                .jobClass(job.getJobClass().getName())
-                .jobDataDefinition(job.getData().entrySet().stream()
+                .jobClass(job.jobClass().getName())
+                .jobDataDefinition(job.data().entrySet().stream()
                         .collect(Collectors.toMap(Map.Entry::getKey,
                                 it -> KnownTypes.of(it.getValue().getName())
                                         .orElseThrow(() -> new IllegalArgumentException(
                                                 "Unsupported job data type: " + it.getValue().getName())))))
-                .description(job.getDescription())
-                .id(job.getId())
+                .description(job.description())
+                .id(job.id())
                 .build();
     }
 }
