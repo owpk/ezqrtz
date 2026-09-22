@@ -11,6 +11,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class JobDef<T> {
     private String id;
+    @Builder.Default
     private String description = "";
     private Class<?> jobClass;
     private T data;
