@@ -1,32 +1,34 @@
 package com.ocrv.helper.quartz.management.api.rest.v1.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.Builder;
 
 import java.util.Map;
 
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class TriggerDefCreateDto {
+/**
+ * <a href="https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html">cron tutorial</a>
+ */
+@Builder
+public record TriggerDefCreateDto(
 
-    @JsonProperty(required = true)
-    private String id;
+        @JsonProperty(required = true)
+        String id,
 
-    @JsonProperty(required = true)
-    private String jobId;
+        @JsonProperty(required = true)
+        String jobId,
 
-    @JsonProperty
-    private Map<String, JobDataCreateProperty> jobData;
+        @JsonProperty
+        Map<String, JobDataCreateProperty> jobData,
 
-    /**
-     * <a href="https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html">cron tutorial</a>
-     */
-    @JsonProperty(required = true)
-    private String cronExpression;
+        @JsonProperty(required = true)
+        String cronExpression,
 
-    @JsonProperty
-    private String description;
+        @JsonProperty
+        String description
+) {
+
+    public TriggerDefCreateDto {
+        if (description == null)
+            description = "";
+    }
 }

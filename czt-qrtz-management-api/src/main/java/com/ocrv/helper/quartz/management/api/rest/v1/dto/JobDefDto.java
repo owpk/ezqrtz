@@ -1,19 +1,24 @@
 package com.ocrv.helper.quartz.management.api.rest.v1.dto;
 
-import lombok.AllArgsConstructor;
 import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 import java.util.Map;
 
 @Builder
-@Data
-@NoArgsConstructor
-@AllArgsConstructor
-public class JobDefDto {
-    private String id;
-    private String description;
-    private String jobClass;
-    private Map<String, JobDataProperty> jobDataMap;
+@NullMarked
+public record JobDefDto(
+        String id,
+        @Nullable String description,
+        String jobClass,
+        @Nullable Map<String, JobDataProperty> jobDataMap
+) {
+
+    public JobDefDto {
+        if (description == null)
+            description = "";
+        if (jobDataMap == null)
+            jobDataMap = Map.of();
+    }
 }
