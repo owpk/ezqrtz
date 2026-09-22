@@ -9,4 +9,9 @@ public record RemoteAdapterInfo(
         String description,
         SchedulerStatus status,
         SchedulerType type) {
+
+    public RemoteAdapterInfo {
+        if (description == null)
+            description = "";
+    }
 }

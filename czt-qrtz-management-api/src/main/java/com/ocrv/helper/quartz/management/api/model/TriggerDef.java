@@ -21,7 +21,7 @@ public class TriggerDef {
     private Map<String, Object> jobData;
 
     private String name;
-    private String description;
+    private String description = "";
     private String cronExpression;
 
     @Builder.Default
