@@ -1,4 +1,4 @@
-package com.ocrv.helper.quartz.management.api;
+package com.ocrv.helper.quartz.management.api.rest;
 
 import com.ocrv.helper.quartz.management.api.rest.v1.client.SMRestClient;
 import com.ocrv.helper.quartz.management.api.model.RemoteSchedulerProps;
