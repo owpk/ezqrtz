@@ -67,13 +67,13 @@ public final class MappingUtils {
 
     public static TriggerDef mapToTriggerDef(TriggerDefCreateDto def) {
         var trigger = TriggerDef.builder()
-                .cronExpression(def.getCronExpression())
-                .description(def.getDescription())
-                .id(def.getId())
-                .jobId(def.getJobId());
+                .cronExpression(def.cronExpression())
+                .description(def.description())
+                .id(def.id())
+                .jobId(def.jobId());
 
-        if (def.getJobData() != null)
-            trigger.jobData(def.getJobData().entrySet()
+        if (def.jobData() != null)
+            trigger.jobData(def.jobData().entrySet()
                     .stream()
                     .collect(Collectors.toMap(Map.Entry::getKey,
                             it -> MappingUtils.mapToObj(it.getValue())
@@ -85,9 +85,9 @@ public final class MappingUtils {
 
     public static TriggerDef mapToTriggerDef(TriggerDefUpdateDto def) {
         var trigger = TriggerDef.builder()
-                .cronExpression(def.getCronExpression())
-                .description(def.getDescription())
-                .id(def.getId());
+                .cronExpression(def.cronExpression())
+                .description(def.description())
+                .id(def.id());
 
         return trigger.build();
     }

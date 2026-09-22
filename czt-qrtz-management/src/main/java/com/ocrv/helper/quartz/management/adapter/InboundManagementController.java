@@ -107,7 +107,7 @@ public class InboundManagementController implements InboundManagementAdapter {
             @RequestParam(required = false) LocalDateTime endAt) {
         var trigger = MappingUtils.mapToTriggerDef(def);
         var result = schedulingManager.createTrigger(trigger, startAt, endAt);
-        return toResult(def.getId(), result, "create");
+        return toResult(def.id(), result, "create");
     }
 
     @Override
@@ -118,7 +118,7 @@ public class InboundManagementController implements InboundManagementAdapter {
             @RequestParam(required = false) LocalDateTime endAt) {
         var trigger = MappingUtils.mapToTriggerDef(def);
         var result  =schedulingManager.updateTrigger(trigger, startAt, endAt);
-        return toResult(def.getId(), result, "update");
+        return toResult(def.id(), result, "update");
     }
 
 

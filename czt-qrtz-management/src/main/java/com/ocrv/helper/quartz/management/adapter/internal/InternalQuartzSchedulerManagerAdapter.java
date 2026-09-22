@@ -49,8 +49,8 @@ public abstract class InternalQuartzSchedulerManagerAdapter implements Scheduler
 
     @Override
     public Result<JobDef<Map<String, Object>>> getJob(String id) {
-        var key = QuartzMapperUtils.stringToJobKey(id);
         return def(() -> {
+            var key = QuartzMapperUtils.stringToJobKey(id);
             var jobDetail = scheduler.getJobDetail(key);
             if (jobDetail == null)
                 throw new JobNotFound(id);
@@ -156,8 +156,8 @@ public abstract class InternalQuartzSchedulerManagerAdapter implements Scheduler
 
     @Override
     public Result<Boolean> stopTrigger(String id) {
-        var key = QuartzMapperUtils.stringToTriggerKey(id);
         var res = defTryF(() -> {
+            var key = QuartzMapperUtils.stringToTriggerKey(id);
             var trigger = getTriggerThrowing(key);
             var existingKey = trigger.getKey();
             scheduler.pauseTrigger(existingKey);
@@ -168,8 +168,8 @@ public abstract class InternalQuartzSchedulerManagerAdapter implements Scheduler
 
     @Override
     public Result<Boolean> startTrigger(String id) {
-        var key = QuartzMapperUtils.stringToTriggerKey(id);
         var res = defTryF(() -> {
+            var key = QuartzMapperUtils.stringToTriggerKey(id);
             var trigger = getTriggerThrowing(key);
             var existingKey = trigger.getKey();
             scheduler.resumeTrigger(existingKey);
