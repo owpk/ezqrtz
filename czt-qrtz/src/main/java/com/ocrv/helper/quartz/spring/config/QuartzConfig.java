@@ -69,8 +69,9 @@ public class QuartzConfig {
     }
 
     @Bean
-    QuartzSchemaInitializer quartzSchemaInitializer(@Qualifier("quartzDataSource") DataSource quartzDataSource, QuartzSchemaDetector schemaDetector) {
-        return new QuartzSchemaInitializer(schemaDetector, quartzDataSource, environment);
+    QuartzSchemaInitializer quartzSchemaInitializer(@Qualifier("quartzDataSource") QuartzDataSourceHolder quartzDataSource,
+                                                    QuartzSchemaDetector schemaDetector) {
+        return new QuartzSchemaInitializer(schemaDetector, quartzDataSource.getDataSource(), environment);
     }
 
     /**
@@ -78,9 +79,13 @@ public class QuartzConfig {
      * <a href=
      * "https://www.mchange.com/projects/c3p0/#using_combopooleddatasource">c3po
      * pool config</a>
+     * <p>
+     * Returned as a {@link QuartzDataSourceHolder} rather than a {@link DataSource} so
+     * that it neither suppresses the pooled application datasource
+     * ({@code spring.datasource.*}) nor gets bound to the {@code MeterRegistry}.
      */
     @Bean(name = "quartzDataSource")
-    DataSource quartzDataSource() throws IOException {
+    QuartzDataSourceHolder quartzDataSource() throws IOException {
         var props = quartzProps();
         var dsDriver = prop(props, PROPS_DS_DRIVER);
         var dsUrl = prop(props, PROPS_DS_URLS);
@@ -105,7 +110,7 @@ public class QuartzConfig {
         cpds.setPreferredTestQuery("SELECT 1");
         cpds.setMaxIdleTimeExcessConnections(120);
 
-        return cpds;
+        return new QuartzDataSourceHolder("quartzDataSource", cpds);
     }
 
     private String prop(Properties props, String name) {
@@ -120,13 +125,13 @@ public class QuartzConfig {
             PlatformTransactionManager txManager,
             SpringBeanJobFactory jobFactory,
             List<JobListener> jobsListeners,
-            @Qualifier("quartzDataSource") DataSource quartzDataSource,
+            @Qualifier("quartzDataSource") QuartzDataSourceHolder quartzDataSource,
             Trigger... triggers) throws Exception {
 
         var props = quartzProps();
         var schedulerFactory = new SchedulerFactoryBean();
         schedulerFactory.setQuartzProperties(props);
-        schedulerFactory.setDataSource(quartzDataSource);
+        schedulerFactory.setDataSource(quartzDataSource.getDataSource());
         schedulerFactory.setTransactionManager(txManager);
         schedulerFactory.setJobFactory(jobFactory);
         schedulerFactory.setGlobalJobListeners(jobsListeners.toArray(JobListener[]::new));
