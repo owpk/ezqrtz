@@ -164,30 +164,6 @@ org.quartz.dataSource.quartzDataSource.maxConnections=10
 - **Spring-интеграция** — `@Autowired` работает внутри `Job.execute()`.
 - **Логирование** — при старте выводится информация о планировщике (имя, ID, job store, thread pool, кластеризация, версия).
 
-### DataSource и метрики
-
-Бин `quartzDataSource` намеренно объявлен с типом `QuartzDataSourceHolder`, а не `DataSource`:
-
-- `DataSourceAutoConfiguration.PooledDataSourceConfiguration` помечен `@ConditionalOnMissingBean({DataSource.class, XADataSource.class})`. Бин `DataSource` из пользовательской конфигурации подавляет автоконфигурацию пула — приложение оставалось без основного DataSource из `spring.datasource.*` (Hikari не создавался вовсе).
-- `DataSourcePoolMetricsAutoConfiguration` привязывает к `MeterRegistry` каждый бин `DataSource` в контексте, из-за чего приватный пул Quartz попадал в `/actuator/prometheus`.
-
-Таким образом Quartz остаётся на собственном C3P0-пуле, а приложение получает штатный Hikari из `spring.datasource.*` со стандартными метриками `hikaricp_*` и `jdbc_connections_*`. Метрик для пула Quartz в реестре нет.
-
-Пула Quartz нет в контексте как `DataSource`. Если к нему нужен доступ, инжектируйте держатель:
-
-```java
-@Autowired
-@Qualifier("quartzDataSource")
-private QuartzDataSourceHolder quartzDataSource;
-
-try (var connection = quartzDataSource.getDataSource().getConnection()) {
-    // ...
-}
-```
-
-> **Миграция с версий до 2.0.10:** код вида
-> `@Qualifier("quartzDataSource") DataSource quartzDataSource` заменяется на
-> `QuartzDataSourceHolder quartzDataSource` + `quartzDataSource.getDataSource()`.
 
 ### Схема БД
 
